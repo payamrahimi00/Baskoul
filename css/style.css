@@ -1,0 +1,568 @@
+/* ===== استایل‌های عمومی ===== */
+:root {
+    --primary: #0f172a;
+    --accent: #2563eb;
+    --success: #10b981;
+    --danger: #ef4444;
+    --bg: #f1f5f9;
+    --border: #cbd5e1;
+    --radius: 8px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background-color: var(--bg);
+    margin: 0;
+    padding: 15px;
+    color: #334155;
+    direction: rtl;
+}
+
+.app-header {
+    background: var(--primary);
+    color: white;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.app-header h1 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.main-layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 15px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: var(--radius);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    margin-bottom: 15px;
+}
+
+h2 {
+    font-size: 1rem;
+    color: var(--accent);
+    margin-top: 0;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.form-group {
+    margin-bottom: 10px;
+}
+label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-bottom: 3px;
+    color: #475569;
+}
+input,
+select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-sizing: border-box;
+    font-size: 0.85rem;
+    background: white;
+}
+input:focus,
+select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.form-row {
+    display: flex;
+    gap: 8px;
+}
+.form-row .form-group {
+    flex: 1;
+}
+
+.btn {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.btn-primary {
+    background: var(--accent);
+    color: white;
+}
+.btn-primary:hover {
+    background: #1d4ed8;
+}
+.btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.btn-success {
+    background: var(--success);
+    color: white;
+}
+.btn-success:hover {
+    background: #059669;
+}
+.btn-danger {
+    background: var(--danger);
+    color: white;
+}
+.btn-danger:hover {
+    background: #dc2626;
+}
+.btn-print {
+    background: #d97706;
+    color: white;
+}
+.btn-print:hover {
+    background: #b45309;
+}
+.btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: #475569;
+}
+.btn-outline:hover {
+    background: #f1f5f9;
+}
+.btn-sm {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+}
+
+.db-list {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-top: 5px;
+}
+.db-item {
+    padding: 8px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.8rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: default;
+}
+.db-item:hover {
+    background: #f8fafc;
+}
+.db-item:last-child {
+    border-bottom: none;
+}
+.db-item .item-actions {
+    display: flex;
+    gap: 5px;
+}
+.db-item .item-actions .btn {
+    cursor: pointer;
+}
+
+.ticket-preview {
+    background: white;
+    padding: 15px;
+    border-radius: var(--radius);
+}
+
+.ticket {
+    border: 2px solid #000;
+    padding: 12px;
+    margin-bottom: 15px;
+    font-size: 0.8rem;
+    background: #fff;
+    page-break-inside: avoid;
+    position: relative;
+}
+.ticket-head {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #000;
+    padding-bottom: 5px;
+    font-weight: bold;
+}
+.ticket-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+}
+.weight-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.weight-table td,
+.weight-table th {
+    border: 1px solid #000;
+    padding: 3px 5px;
+    text-align: center;
+}
+.signatures {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    font-weight: bold;
+    font-size: 0.75rem;
+}
+.ticket-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 15px;
+    border-top: 1px solid #ccc;
+    padding-top: 10px;
+    font-size: 0.7rem;
+}
+.ticket-footer img {
+    max-height: 40px;
+    max-width: 100px;
+}
+.ticket-footer .company-info {
+    text-align: left;
+}
+
+.toast {
+    background: var(--primary);
+    color: white;
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    font-weight: bold;
+}
+.toast.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+.toast.success {
+    background: var(--success);
+}
+.toast.error {
+    background: var(--danger);
+}
+
+.empty-state {
+    padding: 20px;
+    color: #94a3b8;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.validation-error {
+    color: var(--danger);
+    font-size: 0.7rem;
+    margin-top: 3px;
+    display: none;
+}
+.validation-error.visible {
+    display: block;
+}
+input.input-error {
+    border-color: var(--danger);
+}
+
+.search-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.search-row input {
+    flex: 1;
+}
+/* ============================================================
+   استایل چاپ ۳ نسخه‌ای (A4 و A5) با فونت درشت و خوانا
+   ============================================================ */
+@media print {
+    html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .app-header, .sidebar, .no-print, .toast, .header-actions {
+        display: none !important;
+    }
+
+    .main-layout, .ticket-preview {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+    }
+
+    /* ---------------- ۱. تنظیمات A4 (فونت بزرگ) ---------------- */
+    body.paper-a4 #ticketsOutput {
+        display: grid !important;
+        grid-template-rows: repeat(3, 1fr) !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        padding: 4mm 6mm !important;
+        gap: 3mm !important;
+        box-sizing: border-box !important;
+    }
+
+    body.paper-a4 .ticket {
+        font-size: 12px !important;
+        padding: 6px 12px !important;
+    }
+
+    body.paper-a4 .ticket-head {
+        font-size: 13.5px !important;
+        padding-bottom: 4px !important;
+    }
+
+    body.paper-a4 .ticket-grid {
+        font-size: 11.5px !important;
+        gap: 3px 10px !important;
+        margin: 4px 0 !important;
+    }
+
+    body.paper-a4 .weight-table th,
+    body.paper-a4 .weight-table td {
+        font-size: 12px !important;
+        padding: 3px 5px !important;
+    }
+
+    body.paper-a4 .signatures {
+        font-size: 11px !important;
+        margin-top: 4px !important;
+    }
+
+    body.paper-a4 .ticket-footer {
+        font-size: 9px !important;
+    }
+
+    /* ---------------- ۲. تنظیمات A5 (فونت بهینه‌شده) ---------------- */
+    body.paper-a5 #ticketsOutput {
+        display: grid !important;
+        grid-template-rows: repeat(3, 1fr) !important;
+        width: 148mm !important;
+        height: 210mm !important;
+        padding: 2mm 3mm !important;
+        gap: 1.5mm !important;
+        box-sizing: border-box !important;
+    }
+
+    body.paper-a5 .ticket {
+        font-size: 9.5px !important;
+        padding: 3px 6px !important;
+        border-width: 1px !important;
+    }
+
+    body.paper-a5 .ticket-head {
+        font-size: 10.5px !important;
+        padding-bottom: 2px !important;
+        border-bottom-width: 1px !important;
+    }
+
+    body.paper-a5 .ticket-grid {
+        font-size: 9px !important;
+        gap: 1px 4px !important;
+        margin: 2px 0 !important;
+    }
+
+    body.paper-a5 .weight-table th,
+    body.paper-a5 .weight-table td {
+        font-size: 9px !important;
+        padding: 1px 3px !important;
+    }
+
+    body.paper-a5 .signatures {
+        font-size: 8.5px !important;
+        margin-top: 2px !important;
+    }
+
+    body.paper-a5 .ticket-footer {
+        font-size: 7.5px !important;
+    }
+
+    body.paper-a5 .ticket-footer img {
+        max-height: 14px !important;
+    }
+
+    /* ---------------- استایل‌های پایه ---------------- */
+    .ticket {
+        border: 1.5px solid #000 !important;
+        border-radius: 4px !important;
+        background: #fff !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .ticket-head {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        border-bottom: 1.5px solid #000 !important;
+        font-weight: bold !important;
+    }
+
+    .ticket-grid {
+        display: grid !important;
+        grid-template-columns: 1.4fr 1fr !important;
+    }
+
+    .ticket-grid div {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    .weight-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    .weight-table th, .weight-table td {
+        border: 1px solid #000 !important;
+        text-align: center !important;
+    }
+
+    .weight-table th {
+        background-color: #f1f5f9 !important;
+    }
+
+    .signatures {
+        display: flex !important;
+        justify-content: space-between !important;
+        font-weight: bold !important;
+        padding: 0 5px !important;
+    }
+
+    .ticket-footer {
+        border-top: 1px dashed #666 !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+    }
+}
+/* ============================================================
+   سیستم چیدمان واکنش‌گرا (Responsive Grid System)
+   ============================================================ */
+
+/* ۱. موبایل‌های کوچک و معمولی (کمتر از 600px) */
+.main-container {
+    display: grid;
+    grid-template-columns: 1fr; /* چیدمان تک‌ستونه */
+    gap: 12px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0 4px;
+}
+
+/* ۲. موبایل‌های بزرگ و تبلت‌های عمودی (600px تا 767px) */
+@media screen and (min-width: 600px) {
+    .main-container {
+        gap: 16px;
+        padding: 0 8px;
+    }
+    
+    .form-grid {
+        grid-template-columns: repeat(2, 1fr); /* دو ستونه شدن فرم‌ها */
+    }
+}
+
+/* ۳. تبلت‌های افقی و لپ‌تاپ‌های کوچک (768px تا 1023px) */
+@media screen and (min-width: 768px) {
+    .main-container {
+        grid-template-columns: 1fr 1fr; /* دو ستونه شدن کل صفحه */
+    }
+    
+    /* کارت پیش‌نمایش در تبلت تمام عرض را می‌گیرد تا خوانا باشد */
+    .preview-card {
+        grid-column: span 2;
+    }
+}
+
+/* ۴. لپ‌تاپ‌ها و مانیتورهای استاندارد (1024px تا 1439px) */
+@media screen and (min-width: 1024px) {
+    .main-container {
+        grid-template-columns: 340px 1fr 320px; /* سه ستونه با عرض ثابت جانب‌ها */
+        max-width: 1280px;
+    }
+    
+    .preview-card {
+        grid-column: span 1; /* بازگشت به حالت تک‌ستونه در مرکز */
+    }
+}
+
+/* ۵. مانیتورهای عریض و 4K (از 1440px به بالا) */
+@media screen and (min-width: 1440px) {
+    .main-container {
+        grid-template-columns: 400px 1fr 380px;
+        max-width: 1600px; /* عریض‌تر شدن برای استفاده بهتر از فضا */
+        gap: 24px;
+    }
+    
+    body {
+        padding: 24px;
+    }
+}
+
+/* ============================================================
+   تطبیق عناصر فرم و دکمه‌ها برای صفحه لمسی (Touch Friendly)
+   ============================================================ */
+@media (pointer: coarse) {
+    /* افزایش اندازه کلیک‌خور در دستگاه‌های لمسی (موبایل و تبلت) */
+    input, select, .btn {
+        min-height: 44px;
+        font-size: 1rem;
+    }
+}
+/* Authentication and role-aware controls */
+.login-gate{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:18px}
+.login-panel{width:min(420px,100%);background:#fff;border-radius:16px;padding:26px;box-shadow:0 20px 70px #0005;display:flex;flex-direction:column;gap:12px}
+.login-panel h2{margin:0;color:#0f172a}.login-panel p{margin:0 0 8px;color:#64748b}.login-panel input{padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.login-panel button{margin-top:8px;padding:12px}.login-panel #loginError{color:#dc2626;min-height:20px;font-size:.9rem}
+.account-bar{position:sticky;top:0;z-index:1000;background:#0f172a;color:#fff;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.account-bar[hidden]{display:none}
+body.role-viewer #backupCard,body.role-viewer #logoCard,body.role-viewer #definitionsCard,body.role-viewer #shareCard,body.role-viewer #receiptForm,body.role-viewer #formTitle{display:none!important}
+body.role-viewer #ticketPreviewContainer{cursor:default}
+body.role-viewer #receiptEntryCard{display:none!important}
+body.role-viewer #receiptsList .item-actions .btn-outline,body.role-viewer #receiptsList .item-actions .btn-danger{display:none!important}
+.accounting-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.accounting-summary>div{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:9px;padding:10px;min-width:0}.accounting-summary small,.accounting-row small{display:block;color:#64748b;font-size:.78rem;margin-top:4px}.accounting-summary strong{display:block;font-size:.92rem;overflow-wrap:anywhere}.accounting-list{display:grid;gap:8px;margin-top:14px}.accounting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:#fff}.accounting-row>span{min-width:0;overflow-wrap:anywhere}.accounting-row .btn{flex-shrink:0}body.role-viewer #userManagementCard,body.role-viewer #accountingForm{display:none!important}

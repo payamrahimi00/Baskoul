@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیستم توزین و باسکول - نسخه پیشرفته</title>
+    <script src="https://cdn.jsdelivr.net/npm/jalali-moment/dist/jalali-moment.browser.js"></script>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <div id="loginGate" class="login-gate">
+      <form id="loginForm" class="login-panel">
+        <h2>⚖️ ورود به سامانه باسکول</h2>
+        <p>برای دسترسی به اطلاعات، وارد حساب کاربری شوید.</p>
+        <label for="loginUsername">نام کاربری</label><input id="loginUsername" autocomplete="username" required>
+        <label for="loginPassword">رمز عبور</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+        <button class="btn btn-primary" type="submit">ورود</button>
+        <div id="loginError" role="alert"></div>
+      </form>
+    </div>
+    <div id="accountBar" class="account-bar" hidden>
+      <span id="accountLabel"></span><button class="btn btn-outline" onclick="logoutUser()">خروج</button>
+    </div>
+
+    <div class="app-header">
+        <h1>⚖️ سامانه مدیریت توزین و باسکول (پیشرفته)</h1>
+        
+        <!-- دکمه‌های انتخاب سایز کاغذ -->
+        <div class="paper-selector no-print" style="margin-bottom: 12px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <span style="font-weight: bold; margin-left: 12px;">📄 سایز کاغذ چاپ:</span>
+            <label style="margin-left: 15px; cursor: pointer;">
+                <input type="radio" name="paperSize" value="a4" checked onchange="changePaperSize('a4')">
+                A4 (۳ نسخه در ۱ برگه)
+            </label>
+            <label style="cursor: pointer;">
+                <input type="radio" name="paperSize" value="a5" onchange="changePaperSize('a5')">
+                A5 (تک نسخه)
+            </label>
+        </div>
+
+        <div class="header-actions no-print">
+            <button class="btn btn-print" onclick="printTickets()">🖨️ چاپ قبض</button>
+            <button class="btn btn-outline" onclick="resetForm()">➕ قبض جدید</button>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <!-- سایدبار -->
+        <div class="sidebar no-print">
+            
+            <!-- کارت مدیریت پایگاه داده و پشتیبان‌گیری -->
+            <div class="card" id="backupCard">
+                <h2>⚙️ مدیریت پایگاه داده و بکاپ</h2>
+                
+                <!-- آمار حافظه -->
+                <div style="margin-bottom: 12px; font-size: 0.8rem; background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                        <span>📊 تعداد کل قبض‌ها:</span>
+                        <strong id="statReceiptsCount">0</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>💾 حجم مصرفی حافظه:</span>
+                        <strong id="statStorageSize">0 KB</strong>
+                    </div>
+                </div>
+
+                <!-- پشتیبان‌گیری و خروجی -->
+                <div class="form-group">
+                    <label>📥 پشتیبان‌گیری (Backup):</label>
+                    <div class="form-row">
+                        <button class="btn btn-primary" style="flex: 1;" onclick="exportBackupJSON()">💾 دانلود بکاپ (JSON)</button>
+                        <button class="btn btn-print" style="flex: 1;" onclick="exportToCSV()">📊 خروجی اکسل (CSV)</button>
+                    </div>
+                </div>
+
+                <!-- بازگردانی -->
+                <div class="form-group">
+                    <label>📤 بازگردانی اطلاعات (Restore):</label>
+                    <input type="file" id="importFileInput" accept=".json" onchange="importBackupJSON(event)" style="display: none;">
+                    <button class="btn btn-success" style="width: 100%;" onclick="document.getElementById('importFileInput').click()">📁 آپلود و بازگردانی فایل بکاپ</button>
+                </div>
+
+                <hr style="margin: 12px 0; border: 0; border-top: 1px solid var(--border);">
+
+                <!-- بازنشانی سیستم -->
+                <div class="form-group">
+                    <label style="color: var(--danger);">⚠️ عملیات حساس:</label>
+                    <button class="btn btn-danger" style="width: 100%;" onclick="resetDatabase()">🗑️ بازنشانی کامل سیستم (Reset)</button>
+                </div>
+            </div>
+
+            <!-- تنظیمات لوگو -->
+            <div class="card" id="logoCard">
+                <h2>🖼️ لوگو شرکت</h2>
+                <div class="form-group">
+                    <label>آپلود لوگو (جهت درج در پایین قبض):</label>
+                    <input type="file" id="logoUpload" accept="image/*" onchange="handleLogoUpload(event)">
+                </div>
+                <div style="text-align: center; margin-top: 5px;">
+                    <img id="logoPreview" src="" alt="پیش‌نمایش لوگو" style="max-width:100%; max-height:80px; display:none; border:1px solid #ddd; border-radius:4px; padding:5px;">
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="removeLogo()" style="margin-top:5px;">🗑️ حذف لوگو</button>
+            </div>
+
+            <!-- تعاریف پایه -->
+            <div class="card" id="definitionsCard">
+                <h2>📋 تعاریف پایه</h2>
+                <div class="form-group">
+                    <label>افزودن شرکت / مشتری:</label>
+                    <div class="form-row">
+                        <input type="text" id="newCustomer" placeholder="نام شرکت">
+                        <button class="btn btn-success" onclick="addCustomer()">ثبت</button>
+                    </div>
+                    <div id="customerError" class="validation-error">⚠️ این شرکت قبلاً ثبت شده است.</div>
+                </div>
+                <div class="form-group">
+                    <label>افزودن کالا:</label>
+                    <div class="form-row">
+                        <input type="text" id="newProduct" placeholder="نام کالا">
+                        <button class="btn btn-success" onclick="addProduct()">ثبت</button>
+                    </div>
+                    <div id="productError" class="validation-error">⚠️ این کالا قبلاً ثبت شده است.</div>
+                </div>
+                <hr>
+                <div class="form-group">
+                    <label>🚛 ثبت ماشین جدید (پلاک + وزن خالی):</label>
+                    <div class="form-row">
+                        <input type="text" id="newPlate" placeholder="پلاک (مثال: 93ع523)">
+                        <input type="number" id="newTare" placeholder="وزن خالی (kg)" step="any">
+                    </div>
+                    <div class="form-row" style="margin-top:5px;">
+                        <input type="text" id="newDriver" placeholder="نام راننده (اختیاری)">
+                        <button class="btn btn-success" onclick="addVehicle()">ثبت ماشین</button>
+                    </div>
+                    <div id="vehicleError" class="validation-error">⚠️ این پلاک قبلاً ثبت شده است.</div>
+                </div>
+            </div>
+            <div class="card" id="userManagementCard">
+                <h2>👥 مدیریت کاربران</h2>
+                <div class="form-group"><label>نام کاربری</label><input id="newUsername" autocomplete="off" placeholder="مثلاً operator01"></div>
+                <div class="form-group"><label>رمز عبور (حداقل ۱۰ نویسه)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div>
+                <div class="form-group"><label>سطح دسترسی</label><select id="newUserRole"><option value="viewer">کاربر مشاهده‌گر</option><option value="admin">مدیر</option></select></div>
+                <button class="btn btn-primary" style="width:100%" onclick="createSystemUser()">ایجاد حساب کاربری</button>
+                <div id="usersList" class="accounting-list" style="margin-top:12px"></div>
+            </div>
+            <div class="card" id="accountingCard">
+                <h2>📒 دفتر حسابداری ورودی و خروجی</h2>
+                <div class="accounting-summary">
+                    <div><small>جمع ورودی</small><strong id="accountingInTotal">۰</strong></div>
+                    <div><small>جمع خروجی</small><strong id="accountingOutTotal">۰</strong></div>
+                    <div><small>مانده</small><strong id="accountingBalance">۰</strong></div>
+                </div>
+                <form id="accountingForm" onsubmit="return false">
+                    <div class="form-row"><div class="form-group"><label>نوع عملیات</label><select id="accountingType"><option value="inbound">ورودی</option><option value="outbound">خروجی</option></select></div><div class="form-group"><label>تاریخ</label><input id="accountingDate" required></div></div>
+                    <div class="form-group"><label>شرح سند</label><input id="accountingTitle" required placeholder="شرح عملیات"></div>
+                    <div class="form-row"><div class="form-group"><label>مبلغ (ریال)</label><input id="accountingAmount" type="number" min="1" step="1" required></div><div class="form-group"><label>طرف حساب</label><input id="accountingCounterparty" placeholder="نام شخص یا شرکت"></div></div>
+                    <div class="form-group"><label>توضیحات</label><input id="accountingDescription" placeholder="اختیاری"></div>
+                    <button class="btn btn-success" type="button" onclick="addAccountingEntry()">ثبت سند حسابداری</button>
+                </form>
+                <div id="accountingEntries" class="accounting-list"></div>
+            </div>
+            <div class="card" id="shareCard">
+                <h2>🔗 لینک آنلاین صاحب کالا</h2>
+                <p style="font-size:.85rem;color:#64748b">برای مشتری انتخاب‌شده، لینک مشاهده تمام قبض‌هایش ساخته می‌شود.</p>
+                <div class="form-group"><label for="shareCustomer">انتخاب صاحب کالا:</label><select id="shareCustomer"></select></div>
+                <button class="btn btn-primary" style="width:100%" onclick="createCustomerShare()">ساخت لینک اختصاصی</button>
+                <div id="shareResult" style="margin-top:10px;overflow-wrap:anywhere"></div>
+            </div>
+
+                <!-- صدور قبض -->
+<div class="card" id="receiptEntryCard">
+    <h2 id="formTitle">🧾 صدور / ویرایش قبض توزین</h2>
+    <form id="receiptForm" onsubmit="return false;">
+        <!-- فیلد مخفی برای تشخیص حالت ویرایش -->
+        <input type="hidden" id="editTicketMode" value="false">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>شماره قبض:</label>
+                <div style="display: flex; gap: 5px;">
+                    <input type="number" id="ticketNo" required min="1">
+                    <button class="btn btn-outline" type="button" onclick="loadReceiptForEdit(document.getElementById('ticketNo').value)" title="بارگذاری برای ویرایش">🔍</button>
+                </div>
+                <div id="ticketNoError" class="validation-error">⚠️ این شماره قبض قبلاً ثبت شده است.</div>
+            </div>
+            <div class="form-group">
+                <label>تاریخ:</label>
+                <input type="text" id="ticketDate">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>نوع عملیات باسکول:</label>
+                <select id="receiptDirection"><option value="inbound">ورود کالا</option><option value="outbound">خروج کالا</option></select>
+            </div>
+            <div class="form-group">
+                <label>صاحب کالا / شرکت:</label>
+                <select id="customerSelect"></select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>نوع کالا:</label>
+                <select id="productSelect"></select>
+            </div>
+            <div class="form-group">
+                <label>مقصد:</label>
+                <input type="text" id="destination" value="طول خط">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>پلاک خودرو:</label>
+            <input type="text" id="plateInput" list="vehiclesDatalist" placeholder="پلاک را انتخاب یا تایپ کنید..." oninput="fetchVehicleByPlate(this.value)">
+            <datalist id="vehiclesDatalist"></datalist>
+            <div id="vehicleNotFound" class="validation-error">⚠️ ماشین با این پلاک ثبت نشده است.</div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>نام راننده:</label>
+                <input type="text" id="driverName" list="driversDatalist" placeholder="نام راننده..." oninput="fetchVehicleByDriver(this.value)">
+                <datalist id="driversDatalist"></datalist>
+            </div>
+            <div class="form-group">
+                <label>وزن خالی (kg):</label>
+                <input type="number" id="tareWeight" step="any" min="0">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>وزن پر (kg):</label>
+                <input type="number" id="grossWeight" step="any" min="0">
+            </div>
+            <div class="form-group">
+                <label>وزن خالص (kg):</label>
+                <input type="number" id="netWeight" readonly style="background:#e2e8f0; font-weight:bold; direction:ltr; text-align:right;">
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+            <button class="btn btn-primary" id="saveBtn" style="flex:1;" onclick="saveReceipt()">💾 ذخیره قبض</button>
+            <button class="btn btn-outline" type="button" onclick="resetForm()">🔄 انصراف / جدید</button>
+        </div>
+    </form>
+</div>
+
+            <!-- مدیریت و چاپ مجدد قبض‌ها -->
+            <div class="card">
+                <h2>🔍 مدیریت و چاپ مجدد قبض‌ها</h2>
+                
+                <div class="form-group">
+                    <label>جستجوی عمومی:</label>
+                    <input type="text" id="searchInput" placeholder="شماره، راننده، پلاک..." oninput="searchReceipts()">
+                </div>
+
+                <div class="form-group">
+                    <label>🖨️ چاپ مجدد بر اساس شماره قبض:</label>
+                    <div class="search-row">
+                        <input type="number" id="reprintTicketNo" placeholder="شماره قبض را وارد کنید" min="1">
+                        <button class="btn btn-print" onclick="reprintByTicketNo()">🖨️ چاپ 3 نسخه‌ای</button>
+                    </div>
+                </div>
+
+                <div class="db-list" id="receiptsList">
+                    <div class="empty-state">بارگذاری...</div>
+                </div>
+                <div style="margin-top: 8px; font-size: 0.8rem; color: #64748b;">
+                    تعداد کل: <span id="totalCount">0</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- پیش‌نمایش و چاپ -->
+        <div class="ticket-preview" id="ticketPreviewContainer">
+            <div id="ticketsOutput"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="./js/main.js"></script>
+</body>
+</html>

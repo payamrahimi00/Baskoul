@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مشاهده قبض‌های باسکول</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Tahoma,Arial,sans-serif;padding:18px}.wrap{max-width:1100px;margin:25px auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 8px 30px #0f172a12}h1{font-size:22px;margin-top:0}.muted{color:#64748b}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:11px 9px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:14px}th{background:#f8fafc}.status{padding:14px;background:#fff7ed;border-radius:8px;color:#9a3412}.count{margin:14px 0;font-weight:bold}@media print{body{background:white;padding:0}.wrap{box-shadow:none;margin:0}.no-print{display:none}}
+</style></head>
+<body><main class="wrap"><h1>⚖️ سامانه مشاهده قبض‌های باسکول</h1><p id="customer" class="muted">در حال دریافت اطلاعات...</p><div id="status" class="status">لطفاً منتظر بمانید.</div><div id="count" class="count"></div><div class="table-wrap"><table id="table" hidden><thead><tr><th>شماره قبض</th><th>تاریخ</th><th>ساعت</th><th>نوع عملیات</th><th>کالا</th><th>پلاک</th><th>راننده</th><th>وزن خالص (کیلوگرم)</th><th>مقصد</th></tr></thead><tbody id="rows"></tbody></table></div><button class="no-print" onclick="window.print()" style="padding:10px 18px;margin-top:16px;cursor:pointer">چاپ قبض‌ها</button></main>
+<script>
+const token=location.pathname.split('/').filter(Boolean).pop();
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+(async()=>{try{const r=await fetch('/api/public-receipts/'+encodeURIComponent(token),{cache:'no-store'});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'دریافت اطلاعات ناموفق بود.');document.getElementById('customer').textContent='صاحب کالا: '+d.customer;document.getElementById('status').hidden=true;document.getElementById('count').textContent='تعداد قبض‌ها: '+d.receipts.length;document.getElementById('rows').innerHTML=d.receipts.map(x=>`<tr><td>${esc(x.ticketNo)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${x.direction==='outbound'?'خروج کالا':'ورود کالا'}</td><td>${esc(x.product)}</td><td>${esc(x.plate)}</td><td>${esc(x.driver)}</td><td>${Number(x.net||0).toLocaleString('fa-IR')}</td><td>${esc(x.destination)}</td></tr>`).join('');document.getElementById('table').hidden=false;}catch(e){document.getElementById('status').textContent=e.message;}})();
+</script></body></html>
