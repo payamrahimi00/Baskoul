@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js && node --check js/main.js"
+    "set-password": "node scripts/set-password.js",
+    "check": "node --check server.js && node --check js/main.js && node --check scripts/set-password.js"
   },
   "engines": {
     "node": ">=18"

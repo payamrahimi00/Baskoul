@@ -19,11 +19,16 @@ let db = {
 let currentPaperSize = 'a4';
 let accountingEntries = [];
 let systemUsers = [];
+let batchingState = { grades: [], entries: [], openingCementKg: 0, stats: {} };
 
 // ===== AUTHENTICATION & INITIALIZATION =====
 let currentUser = null;
 document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('loginForm').addEventListener('submit', loginUser);
+    const ticketPreviewDialog = document.getElementById('ticketPreviewDialog');
+    ticketPreviewDialog.addEventListener('click', event => {
+        if (event.target === ticketPreviewDialog) closeTicketPreview();
+    });
     try {
         const response = await fetch('/api/session', { cache: 'no-store' });
         const session = await response.json();
@@ -54,9 +59,15 @@ async function logoutUser() {
 async function initializeApp() {
     document.getElementById('loginGate').style.display = 'none';
     document.getElementById('accountBar').hidden = false;
-    document.getElementById('accountLabel').textContent = `${currentUser.username} | ${currentUser.role === 'admin' ? 'مدیر سیستم' : 'کاربر مشاهده‌گر'}`;
-    if (currentUser.role !== 'admin') document.body.classList.add('role-viewer');
-    else document.body.classList.remove('role-viewer');
+    const roleLabels = { admin: 'مدیر سیستم', viewer: 'کاربر مشاهده‌گر', batching: 'اپراتور بچینگ' };
+    document.getElementById('accountLabel').textContent = `${currentUser.username} | ${roleLabels[currentUser.role] || 'کاربر'}`;
+    document.body.classList.toggle('role-viewer', currentUser.role !== 'admin');
+    document.body.classList.toggle('role-batching', currentUser.role === 'batching');
+    if (currentUser.role === 'batching') {
+        document.querySelector('.app-header h1').textContent = '🏭 داشبورد کنترل بچینگ بتن';
+        await loadBatching();
+        return;
+    }
     try {
         const response = await fetch('/api/get-recovery', { cache: 'no-store' });
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -66,8 +77,11 @@ async function initializeApp() {
     } catch (error) { console.error('دریافت اطلاعات از سرور ناموفق بود:', error); showToast('دریافت اطلاعات از سرور ناموفق بود.', 'error'); }
     initDefaults(); renderDropdowns(); renderVehicleDatalists(); renderReceiptsList(db.receipts); renderLogoPreview(); setupCalculations(); generateNextTicketNumber(); updateDatabaseStats();
     document.getElementById('accountingDate').value = getTodayJalali();
-    await loadAccounting();
-    if (currentUser.role === 'admin') await loadSystemUsers();
+    if (!await loadAccounting()) throw new Error('اطلاعات دفتر حسابداری بازیابی نشد.');
+    if (currentUser.role === 'admin') {
+        await loadSystemUsers();
+        await loadBatching();
+    }
 }
 
 function initDefaults() {
@@ -550,11 +564,11 @@ function applyPrintStyle() {
     if (currentPaperSize === 'a5') {
         document.body.classList.add('paper-a5');
         document.body.classList.remove('paper-a4');
-        styleEl.innerHTML = `@page { size: A5 portrait; margin: 0 !important; }`;
+        styleEl.innerHTML = `@page { size: A5 portrait; margin: 0; }`;
     } else {
         document.body.classList.add('paper-a4');
         document.body.classList.remove('paper-a5');
-        styleEl.innerHTML = `@page { size: A4 portrait; margin: 0 !important; }`;
+        styleEl.innerHTML = `@page { size: A4 portrait; margin: 0; }`;
     }
 }
 
@@ -644,7 +658,19 @@ function renderTicketCard(data) {
     `).join('');
 }
 
+function openTicketPreview() {
+    const dialog = document.getElementById('ticketPreviewDialog');
+    renderTicketPreview();
+    if (!dialog.open) dialog.showModal();
+}
+
+function closeTicketPreview() {
+    const dialog = document.getElementById('ticketPreviewDialog');
+    if (dialog.open) dialog.close();
+}
+
 function printTickets() {
+    renderTicketPreview();
     window.print();
 }
 
@@ -683,29 +709,38 @@ function updateDatabaseStats() {
     if (sizeEl) sizeEl.textContent = `${totalKB} KB`;
 }
 
-function exportBackupJSON() {
-    const backupData = {
-        version: "4.0",
-        exportDate: new Date().toISOString(),
-        customers: db.customers,
-        products: db.products,
-        vehicles: db.vehicles,
-        receipts: db.receipts,
-        transactions: db.transactions || [],
-        logo: db.logo
-    };
+async function exportBackupJSON() {
+    try {
+        const response = await fetch('/api/batching', { cache: 'no-store' });
+        const batching = await response.json();
+        if (!response.ok || !batching.success) throw new Error(batching.message || 'دریافت اطلاعات بچینگ برای بکاپ ناموفق بود.');
 
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
-    const downloadAnchor = document.createElement('a');
-    const fileName = `Weighbridge_Backup_${new Date().toISOString().split('T')[0]}.json`;
-
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", fileName);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-
-    showToast('فایل پشتیبان با موفقیت دانلود شد.');
+        const backupData = {
+            version: "4.0",
+            exportDate: new Date().toISOString(),
+            customers: db.customers,
+            products: db.products,
+            vehicles: db.vehicles,
+            receipts: db.receipts,
+            transactions: db.transactions || [],
+            logo: db.logo,
+            batching: {
+                openingCementKg: batching.openingCementKg,
+                grades: batching.grades,
+                entries: batching.entries
+            }
+        };
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `Weighbridge_Backup_${new Date().toISOString().split('T')[0]}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+        showToast('فایل پشتیبان کامل با موفقیت دانلود شد.');
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
 }
 
 function importBackupJSON(event) {
@@ -729,23 +764,25 @@ function importBackupJSON(event) {
                 db.transactions = importedData.transactions || [];
                 db.logo = importedData.logo || '';
 
-                saveData(DB_KEYS.CUSTOMERS, db.customers);
-                saveData(DB_KEYS.PRODUCTS, db.products);
-                saveData(DB_KEYS.VEHICLES, db.vehicles);
-                saveData(DB_KEYS.RECEIPTS, db.receipts);
-                saveData(DB_KEYS.LOGO, db.logo);
+                if (!await saveData('all', null)) throw new Error('ذخیره اطلاعات بازیابی‌شده ناموفق بود.');
+                if (importedData.batching) {
+                    const response = await fetch('/api/batching/restore', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({batching:importedData.batching}) });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || 'بازیابی اطلاعات بچینگ ناموفق بود.');
+                }
 
                 renderDropdowns();
                 renderVehicleDatalists();
                 renderReceiptsList(db.receipts);
                 await loadAccounting();
+                if (!await loadBatching()) throw new Error('اطلاعات باسکول بازیابی شد، اما دریافت اطلاعات بچینگ ناموفق بود.');
                 renderLogoPreview();
                 updateDatabaseStats();
 
                 showToast('اطلاعات با موفقیت بازگردانی شدند.');
             }
         } catch (err) {
-            showToast('خطا در خواندن فایل بکاپ! فرمت نامعتبر است.', 'error');
+            showToast(err.message || 'خطا در خواندن فایل بکاپ! فرمت نامعتبر است.', 'error');
         }
     };
     reader.readAsText(file);
@@ -792,13 +829,20 @@ function exportToCSV() {
     showToast('فایل اکسل با موفقیت ایجاد شد.');
 }
 
-function resetDatabase() {
+async function resetDatabase() {
     const confirmMessage = '⚠️ هشدار: با این کار تمامی اطلاعات پاک خواهند شد!\n\nآیا از بازنشانی کامل اطمینان دارید؟';
     if (confirm(confirmMessage)) {
         db = { customers: [], products: [], vehicles: [], receipts: [], transactions: [], logo: '' };
-        saveData('all', null).then((ok) => {
-            if (ok) location.reload();
-        });
+        try {
+            const recoverySaved = await saveData('all', null);
+            if (!recoverySaved) throw new Error('بازنشانی اطلاعات باسکول ناموفق بود؛ موجودی بچینگ تغییری نکرد.');
+            const response = await fetch('/api/batching', { method:'DELETE' });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || 'بازنشانی کامل انجام نشد.');
+            location.reload();
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
     }
 }
 
@@ -808,7 +852,8 @@ async function loadSystemUsers(){
 }
 function renderSystemUsers(){
     const el=document.getElementById('usersList');if(!el)return;
-    el.innerHTML=systemUsers.map(u=>`<div class="accounting-row"><span><b>${escapeHtml(u.username)}</b><small>${u.role==='admin'?'مدیر':'مشاهده‌گر'} · ${u.active?'فعال':'غیرفعال'}</small></span><button class="btn btn-outline btn-sm" onclick="toggleSystemUser('${u.id}',${!u.active})">${u.active?'غیرفعال‌سازی':'فعال‌سازی'}</button></div>`).join('')||'<small>کاربر ساخته‌شده‌ای وجود ندارد.</small>';
+    const roleLabels={admin:'مدیر',viewer:'مشاهده‌گر',batching:'بچینگ'};
+    el.innerHTML=systemUsers.map(u=>`<div class="accounting-row"><span><b>${escapeHtml(u.username)}</b><small>${roleLabels[u.role]||'کاربر'} · ${u.active?'فعال':'غیرفعال'}</small></span><button class="btn btn-outline btn-sm" onclick="toggleSystemUser('${u.id}',${!u.active})">${u.active?'غیرفعال‌سازی':'فعال‌سازی'}</button></div>`).join('')||'<small>کاربر ساخته‌شده‌ای وجود ندارد.</small>';
 }
 async function createSystemUser(){
     const username=document.getElementById('newUsername').value.trim(),password=document.getElementById('newUserPassword').value,role=document.getElementById('newUserRole').value;
@@ -820,17 +865,118 @@ async function toggleSystemUser(id,active){
 
 // ===== ACCOUNTING LEDGER =====
 async function loadAccounting(){
-    try{const r=await fetch('/api/accounting',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'خطا در دریافت دفتر حسابداری');accountingEntries=d.transactions||[];renderAccounting();}catch(e){showToast(e.message,'error');}
+    try{const r=await fetch('/api/accounting',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'خطا در دریافت دفتر حسابداری');accountingEntries=d.transactions||[];renderAccounting();return true;}catch(e){showToast(e.message,'error');return false;}
 }
 function formatMoney(value){return new Intl.NumberFormat('fa-IR').format(Number(value)||0)+' ریال';}
 function renderAccounting(){
-    const inbound=accountingEntries.filter(x=>x.type==='inbound').reduce((a,x)=>a+Number(x.amount||0),0),outbound=accountingEntries.filter(x=>x.type==='outbound').reduce((a,x)=>a+Number(x.amount||0),0);
+    const filtered=getFilteredAccountingEntries();
+    const inbound=filtered.filter(x=>x.type==='inbound').reduce((a,x)=>a+Number(x.amount||0),0),outbound=filtered.filter(x=>x.type==='outbound').reduce((a,x)=>a+Number(x.amount||0),0);
     document.getElementById('accountingInTotal').textContent=formatMoney(inbound);document.getElementById('accountingOutTotal').textContent=formatMoney(outbound);document.getElementById('accountingBalance').textContent=formatMoney(inbound-outbound);
     const el=document.getElementById('accountingEntries');if(!el)return;
-    el.innerHTML=accountingEntries.map(x=>`<div class="accounting-row"><span><b>${x.type==='inbound'?'⬆ ورودی':'⬇ خروجی'} · ${escapeHtml(x.title)}</b><small>${escapeHtml(x.date)} · ${escapeHtml(x.counterparty||'بدون طرف حساب')} · ${formatMoney(x.amount)}</small></span>${currentUser?.role==='admin'?`<button class="btn btn-danger btn-sm" onclick="deleteAccountingEntry('${x.id}')">حذف</button>`:''}</div>`).join('')||'<small>هنوز سندی ثبت نشده است.</small>';
+    el.innerHTML=filtered.map((entry,index)=>`<tr><td>${new Intl.NumberFormat('fa-IR').format(index+1)}</td><td>${escapeHtml(entry.date)}</td><td><span class="ledger-type ${entry.type==='inbound'?'ledger-in':'ledger-out'}">${entry.type==='inbound'?'ورودی':'خروجی'}</span></td><td>${escapeHtml(entry.title)}</td><td>${escapeHtml(entry.counterparty||'—')}</td><td class="ledger-amount">${formatMoney(entry.amount)}</td><td>${escapeHtml(entry.description||'—')}</td><td>${currentUser?.role==='admin'?`<button class="btn btn-danger btn-sm" onclick="deleteAccountingEntry('${escapeHtml(entry.id)}')">حذف</button>`:'—'}</td></tr>`).join('')||'<tr><td class="table-empty" colspan="8">سندی با این فیلترها پیدا نشد.</td></tr>';
+    const count=document.getElementById('accountingResultCount');if(count)count.textContent=`نمایش ${new Intl.NumberFormat('fa-IR').format(filtered.length)} از ${new Intl.NumberFormat('fa-IR').format(accountingEntries.length)} سند`;
 }
+function normalizeAccountingDate(value){return String(value||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g,'');}
+function getFilteredAccountingEntries(){const typeFilter=document.getElementById('accountingFilterType')?.value||'all';const query=(document.getElementById('accountingSearch')?.value||'').trim().toLocaleLowerCase();const fromDate=normalizeAccountingDate(document.getElementById('accountingFromDate')?.value);const toDate=normalizeAccountingDate(document.getElementById('accountingToDate')?.value);return accountingEntries.filter(entry=>{if(typeFilter!=='all'&&entry.type!==typeFilter)return false;const date=normalizeAccountingDate(entry.date);if((fromDate||toDate)&&!date)return false;if(fromDate&&date<fromDate)return false;if(toDate&&date>toDate)return false;if(query){const searchable=[entry.date,entry.type==='inbound'?'ورودی':'خروجی',entry.title,entry.counterparty,entry.description,entry.amount].join(' ').toLocaleLowerCase();if(!searchable.includes(query))return false;}return true;});}
+function escapeAccountingCsvCell(value){const text=String(value??'');const safe=/^[\s]*[=+\-@]/.test(text)?`'${text}`:text;return `"${safe.replace(/"/g,'""')}"`;}
+function exportAccountingCsv(){const rows=[['تاریخ','نوع سند','شرح','طرف حساب','مبلغ (ریال)','توضیحات'],...getFilteredAccountingEntries().map(entry=>[entry.date,entry.type==='inbound'?'ورودی':'خروجی',entry.title,entry.counterparty||'',entry.amount,entry.description||''])];const csv=rows.map(row=>row.map(escapeAccountingCsvCell).join(',')).join('\r\n');const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`accounting_${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('خروجی اسناد فیلترشده دانلود شد.');}
 async function addAccountingEntry(){
     const payload={type:document.getElementById('accountingType').value,date:document.getElementById('accountingDate').value.trim(),title:document.getElementById('accountingTitle').value.trim(),amount:Number(document.getElementById('accountingAmount').value),counterparty:document.getElementById('accountingCounterparty').value.trim(),description:document.getElementById('accountingDescription').value.trim()};
-    try{const r=await fetch('/api/accounting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||'ثبت سند ناموفق بود');document.getElementById('accountingTitle').value='';document.getElementById('accountingAmount').value='';document.getElementById('accountingCounterparty').value='';document.getElementById('accountingDescription').value='';await loadAccounting();showToast('سند حسابداری ثبت شد.');}catch(e){showToast(e.message,'error');}
+    try{const r=await fetch('/api/accounting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||'ثبت سند ناموفق بود');document.getElementById('accountingTitle').value='';document.getElementById('accountingAmount').value='';document.getElementById('accountingCounterparty').value='';document.getElementById('accountingDescription').value='';if(!await loadAccounting())return;showToast('سند حسابداری ثبت شد.');}catch(e){showToast(e.message,'error');}
 }
 async function deleteAccountingEntry(id){if(!confirm('سند حسابداری حذف شود؟'))return;try{const r=await fetch('/api/accounting/'+encodeURIComponent(id),{method:'DELETE'});const d=await r.json();if(!r.ok)throw new Error(d.message||'حذف ناموفق بود');await loadAccounting();}catch(e){showToast(e.message,'error');}}
+
+// ===== BATCHING OPERATIONS =====
+function formatBatchNumber(value){return new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(Number(value)||0);}
+async function loadBatching(){
+    try{
+        const response=await fetch('/api/batching',{cache:'no-store'});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'دریافت اطلاعات بچینگ ناموفق بود.');
+        batchingState={grades:data.grades||[],entries:data.entries||[],openingCementKg:data.openingCementKg||0,stats:data.stats||{}};
+        const dateInput=document.getElementById('batchDate');
+        if(dateInput&&!dateInput.value)dateInput.value=getTodayJalali();
+        renderBatching();
+        updateBatchingEntryFields();
+        return true;
+    }catch(error){showToast(error.message,'error');return false;}
+}
+function renderBatching(){
+    const stats=batchingState.stats||{};
+    const values={
+        batchCementStock:`${formatBatchNumber(stats.cementStockKg)} kg`,
+        batchCementReceived:`${formatBatchNumber(stats.cementReceivedKg)} kg`,
+        batchCementConsumed:`${formatBatchNumber(stats.cementConsumedKg)} kg`,
+        batchConcreteIn:`${formatBatchNumber(stats.concreteInM3)} m³`,
+        batchConcreteOut:`${formatBatchNumber(stats.concreteOutM3)} m³`
+    };
+    for(const [id,value] of Object.entries(values)){const element=document.getElementById(id);if(element)element.textContent=value;}
+
+    const gradeSelect=document.getElementById('batchGrade');
+    const selectedGrade=gradeSelect.value;
+    gradeSelect.innerHTML=batchingState.grades.filter(grade=>grade.active!==false).map(grade=>`<option value="${escapeHtml(grade.id)}">${escapeHtml(grade.name)} · ${formatBatchNumber(grade.cementKgPerM3)} kg/m³</option>`).join('')||'<option value="">ابتدا مدیر عیار بتن را تعریف کند</option>';
+    if(batchingState.grades.some(grade=>grade.id===selectedGrade&&grade.active!==false))gradeSelect.value=selectedGrade;
+
+    const totals=document.getElementById('batchGradeTotals');
+    const gradeTotals=(stats.byGrade||[]).map(item=>`<tr><td>${escapeHtml(item.name)}</td><td>${formatBatchNumber(item.inM3)}</td><td>${formatBatchNumber(item.outM3)}</td><td>${formatBatchNumber(Number(item.inM3)-Number(item.outM3))}</td></tr>`).join('');
+    totals.innerHTML=gradeTotals||'<tr><td class="table-empty" colspan="4">هنوز گردش متراژی ثبت نشده است.</td></tr>';
+
+    const entries=document.getElementById('batchEntries');
+    const labels={'concrete-in':'ورود بتن','concrete-out':'تولید بتن','cement-in':'ورودی سیمان'};
+    entries.innerHTML=batchingState.entries.map(entry=>`<tr><td>${escapeHtml(entry.date)}</td><td>${labels[entry.type]||'—'}</td><td>${escapeHtml(entry.gradeName||'—')}</td><td>${entry.volumeM3?`${formatBatchNumber(entry.volumeM3)} m³`:'—'}</td><td>${entry.cementKg?`${formatBatchNumber(entry.cementKg)} kg`:'—'}</td><td>${escapeHtml(entry.reference||'—')}</td><td>${escapeHtml(entry.createdBy||'—')}</td><td>${currentUser?.role==='admin'?`<button class="btn btn-danger btn-sm" type="button" onclick="deleteBatchingEntry('${escapeHtml(entry.id)}')">حذف</button>`:'—'}</td></tr>`).join('')||'<tr><td class="table-empty" colspan="8">هنوز عملیاتی ثبت نشده است.</td></tr>';
+    const openingInput=document.getElementById('batchOpeningCement');
+    if(openingInput)openingInput.value=batchingState.openingCementKg;
+}
+function updateBatchingEntryFields(){
+    const isCement=document.getElementById('batchType').value==='cement-in';
+    document.querySelectorAll('.batch-concrete-fields').forEach(element=>element.hidden=isCement);
+    document.querySelectorAll('.batch-cement-fields').forEach(element=>element.hidden=!isCement);
+}
+async function addBatchingEntry(){
+    const type=document.getElementById('batchType').value;
+    const payload={type,date:document.getElementById('batchDate').value.trim(),reference:document.getElementById('batchReference').value.trim()};
+    if(type==='cement-in')payload.cementKg=Number(document.getElementById('batchCementAmount').value);
+    else {payload.gradeId=document.getElementById('batchGrade').value;payload.volumeM3=Number(document.getElementById('batchVolume').value);}
+    try{
+        const response=await fetch('/api/batching/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'ثبت عملیات بچینگ ناموفق بود.');
+        document.getElementById('batchVolume').value='';
+        document.getElementById('batchCementAmount').value='';
+        document.getElementById('batchReference').value='';
+        if(!await loadBatching())return;
+        showToast('عملیات بچینگ ثبت شد.');
+    }catch(error){showToast(error.message,'error');}
+}
+async function addBatchingGrade(){
+    const payload={name:document.getElementById('batchNewGrade').value.trim(),cementKgPerM3:Number(document.getElementById('batchCementRate').value)};
+    try{
+        const response=await fetch('/api/batching/grades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'تعریف عیار بتن ناموفق بود.');
+        document.getElementById('batchNewGrade').value='';
+        document.getElementById('batchCementRate').value='';
+        if(!await loadBatching())return;
+        showToast(data.updated?'نسبت سیمان این عیار به‌روزرسانی شد.':'عیار بتن ثبت شد.');
+    }catch(error){showToast(error.message,'error');}
+}
+async function saveBatchingOpeningStock(){
+    const openingCementKg=Number(document.getElementById('batchOpeningCement').value);
+    try{
+        const response=await fetch('/api/batching/opening-stock',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({openingCementKg})});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'ذخیره موجودی اولیه ناموفق بود.');
+        if(!await loadBatching())return;
+        showToast('موجودی اولیه بونکر ذخیره شد.');
+    }catch(error){showToast(error.message,'error');}
+}
+async function deleteBatchingEntry(id){
+    if(!confirm('این گردش بچینگ حذف شود؟ موجودی سیمان دوباره محاسبه می‌شود.'))return;
+    try{
+        const response=await fetch('/api/batching/entries/'+encodeURIComponent(id),{method:'DELETE'});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'حذف گردش ناموفق بود.');
+        if(!await loadBatching())return;
+        showToast('گردش بچینگ حذف شد.');
+    }catch(error){showToast(error.message,'error');}
+}

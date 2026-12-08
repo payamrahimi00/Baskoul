@@ -10,12 +10,25 @@
 <body>
     <div id="loginGate" class="login-gate">
       <form id="loginForm" class="login-panel">
-        <h2>⚖️ ورود به سامانه باسکول</h2>
-        <p>برای دسترسی به اطلاعات، وارد حساب کاربری شوید.</p>
-        <label for="loginUsername">نام کاربری</label><input id="loginUsername" autocomplete="username" required>
-        <label for="loginPassword">رمز عبور</label><input id="loginPassword" type="password" autocomplete="current-password" required>
-        <button class="btn btn-primary" type="submit">ورود</button>
-        <div id="loginError" role="alert"></div>
+        <div class="login-brand">
+          <div class="login-mark" aria-hidden="true">⚖</div>
+          <span>سامانه مدیریت باسکول</span>
+        </div>
+        <div class="login-heading">
+          <h2>خوش آمدید</h2>
+          <p id="loginHint">برای ورود، اطلاعات حساب کاربری خود را وارد کنید.</p>
+        </div>
+        <div class="login-field">
+          <label for="loginUsername">نام کاربری</label>
+          <input id="loginUsername" autocomplete="username" placeholder="نام کاربری شما" aria-describedby="loginHint loginError" required>
+        </div>
+        <div class="login-field">
+          <label for="loginPassword">رمز عبور</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="رمز عبور حساب" aria-describedby="loginHint loginError" required>
+        </div>
+        <button class="btn btn-primary" type="submit">ورود به سامانه <span aria-hidden="true">←</span></button>
+        <div id="loginError" role="alert" aria-live="polite"></div>
+        <div class="login-footer"><span aria-hidden="true">●</span> ورود امن و اختصاصی کاربران</div>
       </form>
     </div>
     <div id="accountBar" class="account-bar" hidden>
@@ -26,19 +39,20 @@
         <h1>⚖️ سامانه مدیریت توزین و باسکول (پیشرفته)</h1>
         
         <!-- دکمه‌های انتخاب سایز کاغذ -->
-        <div class="paper-selector no-print" style="margin-bottom: 12px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
-            <span style="font-weight: bold; margin-left: 12px;">📄 سایز کاغذ چاپ:</span>
-            <label style="margin-left: 15px; cursor: pointer;">
+        <div class="paper-selector no-print">
+            <span>📄 سایز کاغذ چاپ:</span>
+            <label>
                 <input type="radio" name="paperSize" value="a4" checked onchange="changePaperSize('a4')">
                 A4 (۳ نسخه در ۱ برگه)
             </label>
-            <label style="cursor: pointer;">
+            <label>
                 <input type="radio" name="paperSize" value="a5" onchange="changePaperSize('a5')">
-                A5 (تک نسخه)
+                A5 (۳ نسخه در ۱ برگه)
             </label>
         </div>
 
         <div class="header-actions no-print">
+            <button class="btn btn-outline" type="button" onclick="openTicketPreview()">👁️ پیش‌نمایش قبض</button>
             <button class="btn btn-print" onclick="printTickets()">🖨️ چاپ قبض</button>
             <button class="btn btn-outline" onclick="resetForm()">➕ قبض جدید</button>
         </div>
@@ -139,16 +153,16 @@
                 <h2>👥 مدیریت کاربران</h2>
                 <div class="form-group"><label>نام کاربری</label><input id="newUsername" autocomplete="off" placeholder="مثلاً operator01"></div>
                 <div class="form-group"><label>رمز عبور (حداقل ۱۰ نویسه)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div>
-                <div class="form-group"><label>سطح دسترسی</label><select id="newUserRole"><option value="viewer">کاربر مشاهده‌گر</option><option value="admin">مدیر</option></select></div>
+                <div class="form-group"><label>سطح دسترسی</label><select id="newUserRole"><option value="viewer">کاربر مشاهده‌گر</option><option value="batching">کاربر بچینگ</option><option value="admin">مدیر</option></select></div>
                 <button class="btn btn-primary" style="width:100%" onclick="createSystemUser()">ایجاد حساب کاربری</button>
                 <div id="usersList" class="accounting-list" style="margin-top:12px"></div>
             </div>
             <div class="card" id="accountingCard">
-                <h2>📒 دفتر حسابداری ورودی و خروجی</h2>
+                <h2>📒 دفتر حسابداری داخلی</h2>
                 <div class="accounting-summary">
-                    <div><small>جمع ورودی</small><strong id="accountingInTotal">۰</strong></div>
-                    <div><small>جمع خروجی</small><strong id="accountingOutTotal">۰</strong></div>
-                    <div><small>مانده</small><strong id="accountingBalance">۰</strong></div>
+                    <div><small>ورودی در فیلتر</small><strong id="accountingInTotal">۰</strong></div>
+                    <div><small>خروجی در فیلتر</small><strong id="accountingOutTotal">۰</strong></div>
+                    <div><small>مانده در فیلتر</small><strong id="accountingBalance">۰</strong></div>
                 </div>
                 <form id="accountingForm" onsubmit="return false">
                     <div class="form-row"><div class="form-group"><label>نوع عملیات</label><select id="accountingType"><option value="inbound">ورودی</option><option value="outbound">خروجی</option></select></div><div class="form-group"><label>تاریخ</label><input id="accountingDate" required></div></div>
@@ -157,7 +171,20 @@
                     <div class="form-group"><label>توضیحات</label><input id="accountingDescription" placeholder="اختیاری"></div>
                     <button class="btn btn-success" type="button" onclick="addAccountingEntry()">ثبت سند حسابداری</button>
                 </form>
-                <div id="accountingEntries" class="accounting-list"></div>
+                <div class="accounting-filters" aria-label="فیلترهای دفتر حسابداری">
+                    <select id="accountingFilterType" aria-label="فیلتر نوع سند" onchange="renderAccounting()"><option value="all">همه نوع‌ها</option><option value="inbound">فقط ورودی</option><option value="outbound">فقط خروجی</option></select>
+                    <input id="accountingSearch" type="search" placeholder="جست‌وجو در شرح، طرف حساب..." oninput="renderAccounting()">
+                    <input id="accountingFromDate" type="text" placeholder="از تاریخ" aria-label="از تاریخ" oninput="renderAccounting()">
+                    <input id="accountingToDate" type="text" placeholder="تا تاریخ" aria-label="تا تاریخ" oninput="renderAccounting()">
+                    <button class="btn btn-outline" type="button" onclick="exportAccountingCsv()">⬇ خروجی اکسل (CSV)</button>
+                </div>
+                <div class="accounting-table-wrap">
+                    <table class="accounting-table">
+                        <thead><tr><th>ردیف</th><th>تاریخ</th><th>نوع</th><th>شرح</th><th>طرف حساب</th><th>مبلغ</th><th>توضیحات</th><th>عملیات</th></tr></thead>
+                        <tbody id="accountingEntries"></tbody>
+                    </table>
+                </div>
+                <div id="accountingResultCount" class="table-result-count"></div>
             </div>
             <div class="card" id="shareCard">
                 <h2>🔗 لینک آنلاین صاحب کالا</h2>
@@ -241,12 +268,84 @@
             </div>
         </div>
 
-        <div style="display: flex; gap: 8px;">
+        <div class="receipt-actions">
+            <button class="btn btn-outline" type="button" onclick="openTicketPreview()">👁️ پیش‌نمایش قبض</button>
             <button class="btn btn-primary" id="saveBtn" style="flex:1;" onclick="saveReceipt()">💾 ذخیره قبض</button>
             <button class="btn btn-outline" type="button" onclick="resetForm()">🔄 انصراف / جدید</button>
         </div>
     </form>
 </div>
+
+            <div class="card" id="batchingCard">
+                <div class="batching-hero">
+                    <div class="batching-icon" aria-hidden="true">
+                        <svg viewBox="0 0 96 96" role="presentation">
+                            <path class="silo-body" d="M25 25a7 7 0 0 1 7-7h25a7 7 0 0 1 7 7v39l-8 12H33l-8-12V25Z"/>
+                            <path class="silo-level" d="M26 50h37v14l-8 12H34l-8-12V50Z"/>
+                            <path class="silo-line" d="M32 30h25M32 38h25M37 76v8m18-8v8M40 84h12"/>
+                            <g class="batching-rotor">
+                                <circle cx="72" cy="33" r="13"/>
+                                <path d="M72 23v20m-10-10h20m-17-7 14 14m0-14L65 40"/>
+                            </g>
+                            <path class="silo-pipe" d="M64 50h11v18H62"/>
+                        </svg>
+                    </div>
+                    <div class="batching-hero-copy">
+                        <span class="batching-kicker">کنترل تولید و مواد اولیه</span>
+                        <h2>داشبورد بچینگ بتن</h2>
+                        <p>ثبت متراژ ورودی و خروجی بر اساس عیار، و پایش موجودی بونکر سیمان</p>
+                    </div>
+                    <span class="batching-live"><i></i> ثبت و پایش زنده</span>
+                </div>
+
+                <div class="batching-metrics">
+                    <div><span>موجودی بونکر سیمان</span><strong id="batchCementStock">۰ kg</strong></div>
+                    <div><span>سیمان ورودی</span><strong id="batchCementReceived">۰ kg</strong></div>
+                    <div><span>سیمان مصرف‌شده</span><strong id="batchCementConsumed">۰ kg</strong></div>
+                    <div><span>بتن ورودی</span><strong id="batchConcreteIn">۰ m³</strong></div>
+                    <div><span>بتن خروجی</span><strong id="batchConcreteOut">۰ m³</strong></div>
+                </div>
+
+                <div class="batching-forms">
+                    <section class="batching-panel">
+                        <h3>ثبت عملیات بچینگ</h3>
+                        <div class="batching-form-grid">
+                            <div class="form-group"><label for="batchType">نوع عملیات</label><select id="batchType" onchange="updateBatchingEntryFields()"><option value="concrete-out">تولید بتن / خروجی</option><option value="concrete-in">ورود بتن</option><option value="cement-in">ورودی سیمان به بونکر</option></select></div>
+                            <div class="form-group"><label for="batchDate">تاریخ</label><input id="batchDate" type="text" required></div>
+                            <div class="form-group batch-concrete-fields"><label for="batchGrade">عیار بتن</label><select id="batchGrade"></select></div>
+                            <div class="form-group batch-concrete-fields"><label for="batchVolume">متراژ (m³)</label><input id="batchVolume" type="number" min="0.01" step="0.01" placeholder="مثلاً 8"></div>
+                            <div class="form-group batch-cement-fields" hidden><label for="batchCementAmount">سیمان ورودی (kg)</label><input id="batchCementAmount" type="number" min="0.01" step="0.01" placeholder="مقدار تخلیه‌شده در بونکر"></div>
+                            <div class="form-group"><label for="batchReference">شماره حواله / توضیح</label><input id="batchReference" type="text" maxlength="100" placeholder="اختیاری"></div>
+                        </div>
+                        <button class="btn btn-primary" type="button" onclick="addBatchingEntry()">ثبت عملیات</button>
+                    </section>
+
+                    <section class="batching-panel" id="batchGradeAdmin">
+                        <h3>تعریف یا به‌روزرسانی عیار <span class="admin-only">مدیر</span></h3>
+                        <div class="batching-form-grid">
+                            <div class="form-group"><label for="batchNewGrade">نام عیار بتن</label><input id="batchNewGrade" maxlength="50" placeholder="مثلاً بتن ۳۵۰"></div>
+                            <div class="form-group"><label for="batchCementRate">سیمان مصرفی هر مترمکعب (kg/m³)</label><input id="batchCementRate" type="number" min="0.01" max="2000" step="0.01" placeholder="طبق طرح اختلاط مصوب"></div>
+                        </div>
+                        <button class="btn btn-outline" type="button" onclick="addBatchingGrade()">ثبت / به‌روزرسانی عیار</button>
+                        <div class="batch-opening-stock">
+                            <label for="batchOpeningCement">موجودی اولیه بونکر (kg)</label>
+                            <div class="form-row"><input id="batchOpeningCement" type="number" min="0" step="0.01"><button class="btn btn-outline" type="button" onclick="saveBatchingOpeningStock()">ذخیره موجودی</button></div>
+                        </div>
+                        <small class="batching-note">مصرف سیمان از روی طرح اختلاط هر عیار محاسبه می‌شود؛ مقدار را با طرح مصوب خودتان تنظیم کنید.</small>
+                    </section>
+                </div>
+
+                <div class="batching-tables">
+                    <section class="batching-panel">
+                        <h3>جمع متراژ به تفکیک عیار</h3>
+                        <div class="table-scroll"><table class="data-table"><thead><tr><th>عیار</th><th>ورودی (m³)</th><th>خروجی (m³)</th><th>خالص (m³)</th></tr></thead><tbody id="batchGradeTotals"></tbody></table></div>
+                    </section>
+                    <section class="batching-panel">
+                        <h3>گردش‌های اخیر بچینگ</h3>
+                        <div class="table-scroll"><table class="data-table"><thead><tr><th>تاریخ</th><th>عملیات</th><th>عیار</th><th>متراژ</th><th>سیمان</th><th>حواله / توضیح</th><th>کاربر</th><th>عملیات</th></tr></thead><tbody id="batchEntries"></tbody></table></div>
+                    </section>
+                </div>
+            </div>
 
             <!-- مدیریت و چاپ مجدد قبض‌ها -->
             <div class="card">
@@ -274,12 +373,25 @@
             </div>
 
         </div>
-
-        <!-- پیش‌نمایش و چاپ -->
-        <div class="ticket-preview" id="ticketPreviewContainer">
-            <div id="ticketsOutput"></div>
-        </div>
     </div>
+
+    <dialog class="ticket-dialog" id="ticketPreviewDialog" aria-labelledby="ticketPreviewTitle">
+        <div class="ticket-dialog-panel">
+            <div class="ticket-dialog-header no-print">
+                <div>
+                    <span>پیش‌نمایش چاپ</span>
+                    <h2 id="ticketPreviewTitle">قبض توزین</h2>
+                </div>
+                <div class="ticket-dialog-actions">
+                    <button class="btn btn-print" type="button" onclick="printTickets()">🖨️ چاپ قبض</button>
+                    <button class="btn btn-outline" type="button" onclick="closeTicketPreview()">بستن</button>
+                </div>
+            </div>
+            <div class="ticket-preview" id="ticketPreviewContainer">
+                <div id="ticketsOutput"></div>
+            </div>
+        </div>
+    </dialog>
 
     <div id="toast" class="toast"></div>
     <script src="./js/main.js"></script>
