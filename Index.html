@@ -83,8 +83,9 @@
                     <label>📥 پشتیبان‌گیری (Backup):</label>
                     <div class="form-row">
                         <button class="btn btn-primary" style="flex: 1;" onclick="exportBackupJSON()">💾 دانلود بکاپ (JSON)</button>
-                        <button class="btn btn-print" style="flex: 1;" onclick="exportToCSV()">📊 خروجی اکسل (CSV)</button>
+                        <button class="btn btn-print" style="flex: 1;" onclick="exportReceiptsExcel()">📊 خروجی اکسل (.xlsx)</button>
                     </div>
+                    <small class="muted">بکاپ‌های هر بخش جداگانه و با توجه به سطح دسترسی شما تهیه می‌شوند.</small>
                 </div>
 
                 <!-- بازگردانی -->
@@ -119,6 +120,7 @@
             <!-- تعاریف پایه -->
             <div class="card" id="definitionsCard">
                 <h2>📋 تعاریف پایه</h2>
+                <button class="btn btn-outline btn-sm" type="button" onclick="downloadSectionBackup('definitions')">بکاپ تعاریف (JSON)</button>
                 <div class="form-group">
                     <label>افزودن شرکت / مشتری:</label>
                     <div class="form-row">
@@ -155,10 +157,12 @@
                 <div class="form-group"><label>رمز عبور (حداقل ۱۰ نویسه)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div>
                 <div class="form-group"><label>سطح دسترسی</label><select id="newUserRole"><option value="viewer">کاربر مشاهده‌گر</option><option value="batching">کاربر بچینگ</option><option value="admin">مدیر</option></select></div>
                 <button class="btn btn-primary" style="width:100%" onclick="createSystemUser()">ایجاد حساب کاربری</button>
+                <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px" type="button" onclick="downloadSectionBackup('users')">بکاپ فهرست کاربران (بدون رمزها)</button>
                 <div id="usersList" class="accounting-list" style="margin-top:12px"></div>
             </div>
             <div class="card" id="accountingCard">
                 <h2>📒 دفتر حسابداری داخلی</h2>
+                <button class="btn btn-outline btn-sm" type="button" onclick="downloadSectionBackup('accounting')">بکاپ حسابداری (JSON)</button>
                 <div class="accounting-summary">
                     <div><small>ورودی در فیلتر</small><strong id="accountingInTotal">۰</strong></div>
                     <div><small>خروجی در فیلتر</small><strong id="accountingOutTotal">۰</strong></div>
@@ -176,7 +180,7 @@
                     <input id="accountingSearch" type="search" placeholder="جست‌وجو در شرح، طرف حساب..." oninput="renderAccounting()">
                     <input id="accountingFromDate" type="text" placeholder="از تاریخ" aria-label="از تاریخ" oninput="renderAccounting()">
                     <input id="accountingToDate" type="text" placeholder="تا تاریخ" aria-label="تا تاریخ" oninput="renderAccounting()">
-                    <button class="btn btn-outline" type="button" onclick="exportAccountingCsv()">⬇ خروجی اکسل (CSV)</button>
+                    <button class="btn btn-outline" type="button" onclick="exportAccountingExcel()">⬇ خروجی اکسل (.xlsx)</button>
                 </div>
                 <div class="accounting-table-wrap">
                     <table class="accounting-table">
@@ -192,6 +196,24 @@
                 <div class="form-group"><label for="shareCustomer">انتخاب صاحب کالا:</label><select id="shareCustomer"></select></div>
                 <button class="btn btn-primary" style="width:100%" onclick="createCustomerShare()">ساخت لینک اختصاصی</button>
                 <div id="shareResult" style="margin-top:10px;overflow-wrap:anywhere"></div>
+            </div>
+            <div class="card" id="workbookCard">
+                <h2>📊 اکسل داخلی مدیریت داده‌ها</h2>
+                <p class="muted">ویرایش مستقیم جدول‌های اصلی برنامه؛ تغییرات پس از ذخیره روی سامانه ثبت می‌شوند.</p>
+                <div class="form-group">
+                    <label for="workbookDataset">جدول</label>
+                    <select id="workbookDataset" onchange="loadWorkbookDataset()">
+                        <option value="customers">مشتری‌ها</option><option value="products">کالاها</option><option value="vehicles">خودروها</option><option value="receipts">قبض‌ها</option><option value="transactions">اسناد حسابداری</option>
+                    </select>
+                </div>
+                <div class="workbook-actions">
+                    <button class="btn btn-outline btn-sm" type="button" onclick="addWorkbookRow()">افزودن ردیف</button>
+                    <button class="btn btn-danger btn-sm" type="button" onclick="removeWorkbookRow()">حذف ردیف انتخاب‌شده</button>
+                    <button class="btn btn-primary btn-sm" type="button" onclick="saveWorkbookDataset()">ذخیره جدول</button>
+                    <button class="btn btn-outline btn-sm" type="button" onclick="downloadExcel('workbook')">دانلود دفتر کامل (.xlsx)</button>
+                </div>
+                <div class="workbook-table-wrap"><table class="data-table workbook-table"><thead id="workbookHead"></thead><tbody id="workbookBody"></tbody></table></div>
+                <small id="workbookStatus" class="muted" aria-live="polite"></small>
             </div>
 
                 <!-- صدور قبض -->
@@ -217,10 +239,6 @@
         </div>
 
         <div class="form-row">
-            <div class="form-group">
-                <label>نوع عملیات باسکول:</label>
-                <select id="receiptDirection"><option value="inbound">ورود کالا</option><option value="outbound">خروج کالا</option></select>
-            </div>
             <div class="form-group">
                 <label>صاحب کالا / شرکت:</label>
                 <select id="customerSelect"></select>
@@ -299,11 +317,50 @@
                 </div>
 
                 <div class="batching-metrics">
-                    <div><span>موجودی بونکر سیمان</span><strong id="batchCementStock">۰ kg</strong></div>
-                    <div><span>سیمان ورودی</span><strong id="batchCementReceived">۰ kg</strong></div>
-                    <div><span>سیمان مصرف‌شده</span><strong id="batchCementConsumed">۰ kg</strong></div>
+                    <div class="batch-fill-metric">
+                        <div class="batch-silo-illustration">
+                            <svg viewBox="0 0 160 240" role="progressbar" aria-label="درصد پرشدگی مخزن سیمان" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="ظرفیت ثبت نشده">
+                                <defs>
+                                    <linearGradient id="cementGradient" x1="0" x2="1" y1="0" y2="1">
+                                        <stop offset="0" stop-color="#f6d78e"/>
+                                        <stop offset=".55" stop-color="#d5aa5e"/>
+                                        <stop offset="1" stop-color="#b9873b"/>
+                                    </linearGradient>
+                                    <clipPath id="siloInterior">
+                                        <path d="M44 55a11 11 0 0 1 11-11h50a11 11 0 0 1 11 11v110l-36 39-36-39V55Z"/>
+                                    </clipPath>
+                                </defs>
+                                <path class="silo-roof" d="M42 54 80 28l38 26"/>
+                                <path class="silo-shell" d="M38 56a17 17 0 0 1 17-17h50a17 17 0 0 1 17 17v112l-42 45-42-45V56Z"/>
+                                <g clip-path="url(#siloInterior)">
+                                    <rect id="batchSiloFill" class="silo-cement-fill" x="43" y="203" width="74" height="0"/>
+                                    <g id="batchSiloSurface" class="silo-cement-surface" transform="translate(0 203)">
+                                        <path d="M39 0q10-6 20 0t20 0 20 0 20 0v12H39Z"/>
+                                    </g>
+                                </g>
+                                <path class="silo-rib" d="M50 49v111m60-111v111M40 79h80m-80 32h80m-80 32h80"/>
+                                <path class="silo-shell-outline" d="M38 56a17 17 0 0 1 17-17h50a17 17 0 0 1 17 17v112l-42 45-42-45V56Z"/>
+                                <path class="silo-leg" d="m51 173-8 39m66-39 8 39M43 212h16m42 0h16"/>
+                                <path class="silo-outlet" d="M72 212v12h16v-12"/>
+                                <path class="silo-inlet" d="M80 28V12h22"/>
+                            </svg>
+                        </div>
+                        <div class="batch-silo-details">
+                            <span>پرشدگی مخزن سیمان</span>
+                            <strong id="batchCementFill">ظرفیت ثبت نشده</strong>
+                            <small id="batchSiloStatus" class="batching-note">برای نمایش سطح، ظرفیت مخزن را تنظیم کنید.</small>
+                            <div class="batch-operator-config batch-silo-adjust">
+                                <strong>موجودی فعلی: <span id="batchSiloStock">۰ kg</span></strong>
+                                <label for="batchOpeningCement">موجودی اولیه مخزن (kg)</label>
+                                <div class="form-row"><input id="batchOpeningCement" type="number" min="0" step="0.01"><button class="btn btn-outline" type="button" onclick="saveBatchingOpeningStock()">اعمال موجودی اولیه</button></div>
+                                <small>با ویرایش موجودی اولیه، مانده دوباره محاسبه می‌شود؛ ثبت مقداری که موجودی را منفی کند مجاز نیست.</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="batch-private-metric"><span>سیمان ورودی</span><strong id="batchCementReceived">۰ kg</strong></div>
+                    <div class="batch-private-metric"><span>سیمان مصرف‌شده</span><strong id="batchCementConsumed">۰ kg</strong></div>
                     <div><span>بتن ورودی</span><strong id="batchConcreteIn">۰ m³</strong></div>
-                    <div><span>بتن خروجی</span><strong id="batchConcreteOut">۰ m³</strong></div>
+                    <div class="batch-admin-output"><span>بتن خروجی</span><strong id="batchConcreteOut">۰ m³</strong></div>
                 </div>
 
                 <div class="batching-forms">
@@ -317,32 +374,40 @@
                             <div class="form-group batch-cement-fields" hidden><label for="batchCementAmount">سیمان ورودی (kg)</label><input id="batchCementAmount" type="number" min="0.01" step="0.01" placeholder="مقدار تخلیه‌شده در بونکر"></div>
                             <div class="form-group"><label for="batchReference">شماره حواله / توضیح</label><input id="batchReference" type="text" maxlength="100" placeholder="اختیاری"></div>
                         </div>
-                        <button class="btn btn-primary" type="button" onclick="addBatchingEntry()">ثبت عملیات</button>
+                        <input type="hidden" id="batchEditingEntryId">
+                        <button class="btn btn-primary" id="batchEntrySaveButton" type="button" onclick="addBatchingEntry()">ثبت عملیات</button>
+                        <button class="btn btn-outline" id="batchEntryCancelButton" type="button" onclick="cancelBatchingEntryEdit()" hidden>لغو ویرایش</button>
                     </section>
 
-                    <section class="batching-panel" id="batchGradeAdmin">
-                        <h3>تعریف یا به‌روزرسانی عیار <span class="admin-only">مدیر</span></h3>
+                    <section class="batching-panel batch-operator-config" id="batchGradeAdmin">
+                        <h3>تعریف یا به‌روزرسانی عیار</h3>
                         <div class="batching-form-grid">
                             <div class="form-group"><label for="batchNewGrade">نام عیار بتن</label><input id="batchNewGrade" maxlength="50" placeholder="مثلاً بتن ۳۵۰"></div>
                             <div class="form-group"><label for="batchCementRate">سیمان مصرفی هر مترمکعب (kg/m³)</label><input id="batchCementRate" type="number" min="0.01" max="2000" step="0.01" placeholder="طبق طرح اختلاط مصوب"></div>
                         </div>
-                        <button class="btn btn-outline" type="button" onclick="addBatchingGrade()">ثبت / به‌روزرسانی عیار</button>
-                        <div class="batch-opening-stock">
-                            <label for="batchOpeningCement">موجودی اولیه بونکر (kg)</label>
-                            <div class="form-row"><input id="batchOpeningCement" type="number" min="0" step="0.01"><button class="btn btn-outline" type="button" onclick="saveBatchingOpeningStock()">ذخیره موجودی</button></div>
-                        </div>
+                        <input type="hidden" id="batchEditingGradeId">
+                        <button class="btn btn-outline" id="batchGradeSaveButton" type="button" onclick="addBatchingGrade()">ثبت / به‌روزرسانی عیار</button>
+                        <button class="btn btn-outline" id="batchGradeCancelButton" type="button" onclick="cancelBatchingGradeEdit()" hidden>لغو ویرایش</button>
+                        <div class="table-scroll"><table class="data-table"><thead><tr><th>عیار</th><th>سیمان (kg/m³)</th><th>عملیات</th></tr></thead><tbody id="batchGrades"></tbody></table></div>
                         <small class="batching-note">مصرف سیمان از روی طرح اختلاط هر عیار محاسبه می‌شود؛ مقدار را با طرح مصوب خودتان تنظیم کنید.</small>
+                    </section>
+                    <section class="batching-panel batch-operator-config">
+                        <h3>تنظیم ظرفیت مخزن</h3>
+                        <label for="batchCapacity">ظرفیت بونکر سیمان (kg)</label>
+                        <div class="form-row"><input id="batchCapacity" type="number" min="1" step="1"><button class="btn btn-outline" type="button" onclick="saveBatchingCapacity()">ذخیره ظرفیت</button></div>
+                        <small id="batchCapacityStatus" class="batching-note"></small>
+                        <small class="batching-note">ظرفیت فقط برای محاسبه درصد پرشدگی استفاده می‌شود.</small>
                     </section>
                 </div>
 
                 <div class="batching-tables">
-                    <section class="batching-panel">
+                    <section class="batching-panel batch-operator-only">
                         <h3>جمع متراژ به تفکیک عیار</h3>
                         <div class="table-scroll"><table class="data-table"><thead><tr><th>عیار</th><th>ورودی (m³)</th><th>خروجی (m³)</th><th>خالص (m³)</th></tr></thead><tbody id="batchGradeTotals"></tbody></table></div>
                     </section>
                     <section class="batching-panel">
-                        <h3>گردش‌های اخیر بچینگ</h3>
-                        <div class="table-scroll"><table class="data-table"><thead><tr><th>تاریخ</th><th>عملیات</th><th>عیار</th><th>متراژ</th><th>سیمان</th><th>حواله / توضیح</th><th>کاربر</th><th>عملیات</th></tr></thead><tbody id="batchEntries"></tbody></table></div>
+                        <h3>گردش‌های اخیر بچینگ <button class="btn btn-outline btn-sm no-print" type="button" onclick="downloadExcel('batching')">خروجی اکسل (.xlsx)</button><button class="btn btn-outline btn-sm no-print" type="button" onclick="downloadSectionBackup('batching')">بکاپ JSON</button></h3>
+                        <div class="table-scroll"><table class="data-table"><thead id="batchEntriesHead"></thead><tbody id="batchEntries"></tbody></table></div>
                     </section>
                 </div>
             </div>
@@ -350,10 +415,15 @@
             <!-- مدیریت و چاپ مجدد قبض‌ها -->
             <div class="card">
                 <h2>🔍 مدیریت و چاپ مجدد قبض‌ها</h2>
+                <button class="btn btn-outline btn-sm" type="button" onclick="downloadSectionBackup('receipts')">بکاپ قبض‌ها (JSON)</button>
                 
                 <div class="form-group">
                     <label>جستجوی عمومی:</label>
                     <input type="text" id="searchInput" placeholder="شماره، راننده، پلاک..." oninput="searchReceipts()">
+                </div>
+                <div class="form-group">
+                    <label for="receiptProductFilter">تفکیک قبض‌ها بر اساس کالا:</label>
+                    <select id="receiptProductFilter" onchange="searchReceipts()"><option value="all">همه کالاها</option></select>
                 </div>
 
                 <div class="form-group">

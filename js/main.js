@@ -19,7 +19,15 @@ let db = {
 let currentPaperSize = 'a4';
 let accountingEntries = [];
 let systemUsers = [];
-let batchingState = { grades: [], entries: [], openingCementKg: 0, stats: {} };
+let batchingState = { grades: [], entries: [], openingCementKg: 0, capacityCementKg: 0, capacityConfigured: false, stats: {} };
+let workbookData = {};
+let activeWorkbookDataset = '';
+let workbookDirty = false;
+const CONCRETE_DENSITY_KG_PER_M3 = 2350;
+const isConcreteProduct = product => /بتن/.test(String(product || ''));
+const receiptDisplayAmount = receipt => isConcreteProduct(receipt.product)
+    ? `${(Number(receipt.net || 0) / CONCRETE_DENSITY_KG_PER_M3).toLocaleString('fa-IR', { maximumFractionDigits: 3 })} m³`
+    : `${Number(receipt.net || 0).toLocaleString('fa-IR')} kg`;
 
 // ===== AUTHENTICATION & INITIALIZATION =====
 let currentUser = null;
@@ -63,6 +71,7 @@ async function initializeApp() {
     document.getElementById('accountLabel').textContent = `${currentUser.username} | ${roleLabels[currentUser.role] || 'کاربر'}`;
     document.body.classList.toggle('role-viewer', currentUser.role !== 'admin');
     document.body.classList.toggle('role-batching', currentUser.role === 'batching');
+    document.body.classList.toggle('role-admin', currentUser.role === 'admin');
     if (currentUser.role === 'batching') {
         document.querySelector('.app-header h1').textContent = '🏭 داشبورد کنترل بچینگ بتن';
         await loadBatching();
@@ -81,6 +90,7 @@ async function initializeApp() {
     if (currentUser.role === 'admin') {
         await loadSystemUsers();
         await loadBatching();
+        await loadWorkbookDataset();
     }
 }
 
@@ -224,6 +234,14 @@ function renderDropdowns() {
     }
     const shareSelect = document.getElementById('shareCustomer');
     if (shareSelect) shareSelect.innerHTML = db.customers.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    const receiptProductFilter = document.getElementById('receiptProductFilter');
+    if (receiptProductFilter) {
+        const selected = receiptProductFilter.value || 'all';
+        const products = [...new Set([...db.products, ...db.receipts.map(receipt => receipt.product).filter(Boolean)])];
+        receiptProductFilter.innerHTML = '<option value="all">همه کالاها</option>' + products.map(product => `<option value="${escapeHtml(product)}">${escapeHtml(product)}</option>`).join('');
+        receiptProductFilter.value = products.includes(selected) ? selected : 'all';
+    }
+
 }
 
 function addCustomer() {
@@ -382,9 +400,8 @@ function loadReceiptForEdit(ticketNoInput) {
     // پر کردن فرم با اطلاعات قبض جهت ویرایش
     document.getElementById('ticketNo').value = receipt.ticketNo;
     document.getElementById('ticketDate').value = receipt.date || getTodayJalali();
-    document.getElementById('receiptDirection').value = receipt.direction || 'inbound';
-    if (document.getElementById('customerSelect')) document.getElementById('customerSelect').value = receipt.customer || '';
     if (document.getElementById('productSelect')) document.getElementById('productSelect').value = receipt.product || '';
+    if (document.getElementById('customerSelect')) document.getElementById('customerSelect').value = receipt.customer || '';
     document.getElementById('destination').value = receipt.destination || 'طول خط';
     document.getElementById('plateInput').value = receipt.plate || '';
     document.getElementById('driverName').value = receipt.driver || '';
@@ -433,7 +450,6 @@ function saveReceipt() {
         ticketNo,
         date: document.getElementById('ticketDate').value,
         time: getCurrentTime(),
-        direction: document.getElementById('receiptDirection')?.value || 'inbound',
         customer: document.getElementById('customerSelect')?.value || '',
         product: document.getElementById('productSelect')?.value || '',
         destination: document.getElementById('destination').value,
@@ -490,12 +506,16 @@ function resetForm() {
 // ===== SEARCH & LISTING =====
 function searchReceipts() {
     const query = document.getElementById('searchInput').value.trim().toLowerCase();
-    const filtered = db.receipts.filter(r => 
+    const productFilter = document.getElementById('receiptProductFilter')?.value || 'all';
+    const filtered = db.receipts.filter(r =>
+        (productFilter === 'all' || r.product === productFilter) &&
+        (
         r.ticketNo.toString().includes(query) ||
         (r.driver && r.driver.toLowerCase().includes(query)) ||
         (r.plate && r.plate.toLowerCase().includes(query)) ||
         (r.customer && r.customer.toLowerCase().includes(query)) ||
-        ((r.direction === 'outbound' ? 'خروج خروجی outbound' : 'ورود ورودی inbound').includes(query))
+        (r.product && r.product.toLowerCase().includes(query))
+        )
     );
     renderReceiptsList(filtered);
 }
@@ -512,19 +532,27 @@ function renderReceiptsList(list) {
         return;
     }
 
-    container.innerHTML = list.map(r => `
-        <div class="db-item" onclick="loadReceiptToPreview(${r.ticketNo})">
-            <div>
-                <strong>قبض #${r.ticketNo}</strong> - ${r.driver || 'بدون نام'} (${r.plate || '---'})
-                <br>
-                <small style="color: #64748b;">${r.direction === 'outbound' ? 'خروج کالا' : 'ورود کالا'} | ${r.product} | خالص: ${Number(r.net).toLocaleString()} kg</small>
-            </div>
-            <div class="item-actions">
-                ${currentUser?.role === 'admin' ? `<button class="btn btn-outline btn-sm" title="ویرایش" onclick="event.stopPropagation(); loadReceiptForEdit(${r.ticketNo})">✏️</button>` : ''}
-                <button class="btn btn-print btn-sm" title="چاپ 3 نسخه‌ای" onclick="event.stopPropagation(); reprintByTicketNo(${r.ticketNo})">🖨️</button>
-                ${currentUser?.role === 'admin' ? `<button class="btn btn-danger btn-sm" title="حذف" onclick="event.stopPropagation(); deleteReceipt(${r.ticketNo})">🗑️</button>` : ''}
-            </div>
-        </div>
+    const grouped = new Map();
+    list.forEach(receipt => {
+        const product = receipt.product || 'بدون کالا';
+        if (!grouped.has(product)) grouped.set(product, []);
+        grouped.get(product).push(receipt);
+    });
+    container.innerHTML = [...grouped.entries()].map(([product, receipts]) => `
+        <section class="receipt-product-group">
+            <h3>${escapeHtml(product)} <small>(${receipts.length.toLocaleString('fa-IR')} قبض)</small></h3>
+            ${receipts.map(r => {
+                return `<div class="db-item" onclick="loadReceiptToPreview(${Number(r.ticketNo)})">
+                    <div><strong>قبض #${escapeHtml(r.ticketNo)}</strong> - ${escapeHtml(r.driver || 'بدون نام')} (${escapeHtml(r.plate || '---')})<br>
+                    <small style="color:#64748b;">خالص: ${receiptDisplayAmount(r)}</small></div>
+                    <div class="item-actions">
+                        ${currentUser?.role === 'admin' ? `<button class="btn btn-outline btn-sm" title="ویرایش" onclick="event.stopPropagation(); loadReceiptForEdit(${Number(r.ticketNo)})">✏️</button>` : ''}
+                        <button class="btn btn-print btn-sm" title="چاپ 3 نسخه‌ای" onclick="event.stopPropagation(); reprintByTicketNo(${Number(r.ticketNo)})">🖨️</button>
+                        ${currentUser?.role === 'admin' ? `<button class="btn btn-danger btn-sm" title="حذف" onclick="event.stopPropagation(); deleteReceipt(${Number(r.ticketNo)})">🗑️</button>` : ''}
+                    </div>
+                </div>`;
+            }).join('')}
+        </section>
     `).join('');
 }
 
@@ -577,7 +605,6 @@ function getCurrentFormData() {
         ticketNo: document.getElementById('ticketNo')?.value || '---',
         date: document.getElementById('ticketDate')?.value || '---',
         time: getCurrentTime(),
-        direction: document.getElementById('receiptDirection')?.value || 'inbound',
         customer: document.getElementById('customerSelect')?.value || '---',
         product: document.getElementById('productSelect')?.value || '---',
         destination: document.getElementById('destination')?.value || '---',
@@ -621,7 +648,6 @@ function renderTicketCard(data) {
                 <div><strong>نوع کالا:</strong> ${data.product}</div>
                 <div><strong>راننده:</strong> ${data.driver}</div>
                 <div><strong>پلاک:</strong> ${data.plate}</div>
-                <div><strong>نوع عملیات:</strong> ${data.direction === 'outbound' ? 'خروج کالا' : 'ورود کالا'}</div>
                 <div><strong>مقصد:</strong> ${data.destination}</div>
             </div>
 
@@ -637,7 +663,7 @@ function renderTicketCard(data) {
                     <tr>
                         <td>${Number(data.gross).toLocaleString()} kg</td>
                         <td>${Number(data.tare).toLocaleString()} kg</td>
-                        <td><strong>${Number(data.net).toLocaleString()} kg</strong></td>
+                        <td><strong>${isConcreteProduct(data.product) ? `${(Number(data.net) / CONCRETE_DENSITY_KG_PER_M3).toLocaleString('fa-IR', { maximumFractionDigits: 3 })} m³` : `${Number(data.net).toLocaleString()} kg`}</strong></td>
                     </tr>
                 </tbody>
             </table>
@@ -711,10 +737,6 @@ function updateDatabaseStats() {
 
 async function exportBackupJSON() {
     try {
-        const response = await fetch('/api/batching', { cache: 'no-store' });
-        const batching = await response.json();
-        if (!response.ok || !batching.success) throw new Error(batching.message || 'دریافت اطلاعات بچینگ برای بکاپ ناموفق بود.');
-
         const backupData = {
             version: "4.0",
             exportDate: new Date().toISOString(),
@@ -723,12 +745,7 @@ async function exportBackupJSON() {
             vehicles: db.vehicles,
             receipts: db.receipts,
             transactions: db.transactions || [],
-            logo: db.logo,
-            batching: {
-                openingCementKg: batching.openingCementKg,
-                grades: batching.grades,
-                entries: batching.entries
-            }
+            logo: db.logo
         };
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
         const downloadAnchor = document.createElement('a');
@@ -737,7 +754,7 @@ async function exportBackupJSON() {
         document.body.appendChild(downloadAnchor);
         downloadAnchor.click();
         downloadAnchor.remove();
-        showToast('فایل پشتیبان کامل با موفقیت دانلود شد.');
+        showToast('پشتیبان باسکول و حسابداری دانلود شد؛ جزئیات خصوصی بچینگ در فایل نیست.');
     } catch (error) {
         showToast(error.message, 'error');
     }
@@ -789,45 +806,7 @@ function importBackupJSON(event) {
     event.target.value = '';
 }
 
-function exportToCSV() {
-    if (db.receipts.length === 0) {
-        showToast('هیچ قبض ثبت‌شده‌ای برای خروجی وجود ندارد.', 'error');
-        return;
-    }
-
-    let csvContent = "\uFEFF";
-    csvContent += "شماره قبض,تاریخ,ساعت,نوع عملیات,صاحب کالا/شرکت,نوع کالا,نام راننده,پلاک,مقصد,وزن خالی (kg),وزن پر (kg),وزن خالص (kg)\n";
-
-    db.receipts.forEach(r => {
-        const row = [
-            r.ticketNo,
-            `"${r.date || ''}"`,
-            `"${r.time || ''}"`,
-            `"${r.direction === 'outbound' ? 'خروج کالا' : 'ورود کالا'}"`,
-            `"${r.customer || ''}"`,
-            `"${r.product || ''}"`,
-            `"${r.driver || ''}"`,
-            `"${r.plate || ''}"`,
-            `"${r.destination || ''}"`,
-            r.tare,
-            r.gross,
-            r.net
-        ];
-        csvContent += row.join(",") + "\n";
-    });
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Weighbridge_Report_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    showToast('فایل اکسل با موفقیت ایجاد شد.');
-}
+function exportReceiptsExcel() { return downloadExcel('receipts'); }
 
 async function resetDatabase() {
     const confirmMessage = '⚠️ هشدار: با این کار تمامی اطلاعات پاک خواهند شد!\n\nآیا از بازنشانی کامل اطمینان دارید؟';
@@ -863,6 +842,103 @@ async function toggleSystemUser(id,active){
     try{const r=await fetch('/api/users/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({active})});const d=await r.json();if(!r.ok)throw new Error(d.message||'عملیات ناموفق بود');await loadSystemUsers();}catch(e){showToast(e.message,'error');}
 }
 
+// ===== INTERNAL WORKBOOK =====
+const workbookSchemas={
+    customers:{label:'مشتری‌ها',columns:[['نام مشتری','value','text']]},
+    products:{label:'کالاها',columns:[['نام کالا','value','text']]},
+    vehicles:{label:'خودروها',columns:[['پلاک','plate','text'],['وزن خالی (kg)','tare','number'],['راننده','driver','text']]},
+    receipts:{label:'قبض‌ها',columns:[['شماره قبض','ticketNo','number'],['تاریخ','date','text'],['ساعت','time','text'],['صاحب کالا','customer','text'],['کالا','product','text'],['پلاک','plate','text'],['راننده','driver','text'],['مقصد','destination','text'],['وزن خالی (kg)','tare','number'],['وزن پر (kg)','gross','number'],['وزن خالص (kg)','net','number']]},
+    transactions:{label:'اسناد حسابداری',columns:[['تاریخ','date','text'],['نوع سند','type','transactionType'],['شرح','title','text'],['طرف حساب','counterparty','text'],['مبلغ (ریال)','amount','number'],['توضیحات','description','text']]}
+};
+async function loadWorkbookDataset(){
+    const selector=document.getElementById('workbookDataset'),dataset=selector.value;
+    const status=document.getElementById('workbookStatus');
+    if(workbookDirty&&!confirm('تغییرات ذخیره‌نشده کنار گذاشته شوند؟')){
+        selector.value=activeWorkbookDataset;
+        return;
+    }
+    status.textContent='در حال بارگذاری جدول...';
+    try{
+        const response=await fetch('/api/workbook',{cache:'no-store'}),data=await response.json();
+        if(!response.ok)throw new Error(data.message||'دریافت جدول ناموفق بود.');
+        workbookData=data;
+        activeWorkbookDataset=dataset;
+        workbookDirty=false;
+        renderWorkbook(dataset);
+        status.textContent=`${workbookSchemas[dataset].label} · ${(dataset==='transactions'?data.transactions:data[dataset]||[]).length} ردیف`;
+    }catch(error){status.textContent=error.message;showToast(error.message,'error');}
+}
+function renderWorkbook(dataset){
+    const schema=workbookSchemas[dataset],source=dataset==='transactions'?workbookData.transactions||[]:workbookData[dataset]||[];
+    const body=document.getElementById('workbookBody');
+    document.getElementById('workbookHead').innerHTML=`<tr><th></th>${schema.columns.map(([label])=>`<th>${escapeHtml(label)}</th>`).join('')}</tr>`;
+    body.innerHTML=source.map((row,index)=>{
+        const values=dataset==='customers'||dataset==='products'?{value:row}:row;
+        const cells=schema.columns.map(([,key,type])=>{
+            const value=values[key]??'';
+            if(type==='transactionType'){
+                const options=[['inbound','ورودی'],['outbound','خروجی']];
+                return `<td><select data-field="${key}">${options.map(([v,label])=>`<option value="${v}" ${v===value?'selected':''}>${label}</option>`).join('')}</select></td>`;
+            }
+            return `<td><input data-field="${key}" type="${type==='number'?'number':'text'}" ${type==='number'?'step="any"':''} value="${escapeHtml(value)}"></td>`;
+        }).join('');
+        return `<tr data-index="${index}" onclick="selectWorkbookRow(this)"><td><input type="radio" name="workbookRow" aria-label="انتخاب ردیف ${index+1}"></td>${cells}</tr>`;
+    }).join('')||`<tr><td class="table-empty" colspan="${schema.columns.length+1}">جدولی برای نمایش وجود ندارد.</td></tr>`;
+    const markDirty=()=>{workbookDirty=true;document.getElementById('workbookStatus').textContent='تغییرات ذخیره‌نشده';};
+    body.oninput=markDirty;
+    body.onchange=markDirty;
+}
+function selectWorkbookRow(row){
+    document.querySelectorAll('#workbookBody tr').forEach(item=>item.classList.toggle('workbook-selected',item===row));
+    const radio=row.querySelector('input[type="radio"]');if(radio)radio.checked=true;
+}
+function addWorkbookRow(){
+    const dataset=document.getElementById('workbookDataset').value;
+    const rows=dataset==='transactions'?workbookData.transactions:workbookData[dataset];
+    if(dataset==='customers'||dataset==='products')rows.push('');
+    else if(dataset==='vehicles')rows.push({plate:'',tare:0,driver:''});
+    else if(dataset==='receipts'){
+        const next=Math.max(1000,...rows.map(row=>Number(row.ticketNo)||0))+1;
+        rows.unshift({ticketNo:next,date:getTodayJalali(),time:getCurrentTime(),customer:'',product:'',plate:'',driver:'',destination:'',tare:0,gross:0,net:0});
+    }else rows.unshift({id:`workbook-${Date.now()}`,date:getTodayJalali(),type:'inbound',title:'',counterparty:'',amount:0,description:''});
+    renderWorkbook(dataset);
+    const last=dataset==='customers'||dataset==='products'?document.querySelector('#workbookBody tr:last-child'):document.querySelector('#workbookBody tr:first-child');
+    if(last)selectWorkbookRow(last);
+    workbookDirty=true;
+    document.getElementById('workbookStatus').textContent='تغییرات ذخیره‌نشده';
+}
+function removeWorkbookRow(){
+    const selected=document.querySelector('#workbookBody tr.workbook-selected');
+    if(!selected)return showToast('ابتدا یک ردیف را انتخاب کنید.','error');
+    const dataset=document.getElementById('workbookDataset').value,rows=dataset==='transactions'?workbookData.transactions:workbookData[dataset];
+    rows.splice(Number(selected.dataset.index),1);
+    renderWorkbook(dataset);
+    workbookDirty=true;
+    document.getElementById('workbookStatus').textContent='تغییرات ذخیره‌نشده';
+}
+async function saveWorkbookDataset(){
+    const dataset=document.getElementById('workbookDataset').value,body=document.getElementById('workbookBody');
+    const oldRows=dataset==='transactions'?workbookData.transactions:workbookData[dataset];
+    const rows=Array.from(body.querySelectorAll('tr[data-index]')).map(row=>{
+        const original=oldRows[Number(row.dataset.index)];
+        if(dataset==='customers'||dataset==='products')return row.querySelector('[data-field="value"]').value.trim();
+        const item={...original};
+        row.querySelectorAll('[data-field]').forEach(input=>{item[input.dataset.field]=input.type==='number'?Number(input.value):input.value.trim();});
+        return item;
+    });
+    try{
+        const response=await fetch('/api/workbook/'+encodeURIComponent(dataset),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows})});
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.message||'ذخیره جدول ناموفق بود.');
+        if(dataset==='transactions'){workbookData.transactions=rows;db.transactions=rows;await loadAccounting();}
+        else {workbookData[dataset]=rows;db[dataset]=rows;if(dataset==='customers'||dataset==='products')renderDropdowns();if(dataset==='vehicles')renderVehicleDatalists();if(dataset==='receipts'){renderReceiptsList(db.receipts);updateDatabaseStats();}}
+        workbookDirty=false;
+        renderWorkbook(dataset);
+        document.getElementById('workbookStatus').textContent=`جدول ${workbookSchemas[dataset].label} ذخیره شد. (${rows.length} ردیف)`;
+        showToast('تغییرات جدول ذخیره شد.');
+    }catch(error){showToast(error.message,'error');}
+}
+
 // ===== ACCOUNTING LEDGER =====
 async function loadAccounting(){
     try{const r=await fetch('/api/accounting',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'خطا در دریافت دفتر حسابداری');accountingEntries=d.transactions||[];renderAccounting();return true;}catch(e){showToast(e.message,'error');return false;}
@@ -878,8 +954,42 @@ function renderAccounting(){
 }
 function normalizeAccountingDate(value){return String(value||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g,'');}
 function getFilteredAccountingEntries(){const typeFilter=document.getElementById('accountingFilterType')?.value||'all';const query=(document.getElementById('accountingSearch')?.value||'').trim().toLocaleLowerCase();const fromDate=normalizeAccountingDate(document.getElementById('accountingFromDate')?.value);const toDate=normalizeAccountingDate(document.getElementById('accountingToDate')?.value);return accountingEntries.filter(entry=>{if(typeFilter!=='all'&&entry.type!==typeFilter)return false;const date=normalizeAccountingDate(entry.date);if((fromDate||toDate)&&!date)return false;if(fromDate&&date<fromDate)return false;if(toDate&&date>toDate)return false;if(query){const searchable=[entry.date,entry.type==='inbound'?'ورودی':'خروجی',entry.title,entry.counterparty,entry.description,entry.amount].join(' ').toLocaleLowerCase();if(!searchable.includes(query))return false;}return true;});}
-function escapeAccountingCsvCell(value){const text=String(value??'');const safe=/^[\s]*[=+\-@]/.test(text)?`'${text}`:text;return `"${safe.replace(/"/g,'""')}"`;}
-function exportAccountingCsv(){const rows=[['تاریخ','نوع سند','شرح','طرف حساب','مبلغ (ریال)','توضیحات'],...getFilteredAccountingEntries().map(entry=>[entry.date,entry.type==='inbound'?'ورودی':'خروجی',entry.title,entry.counterparty||'',entry.amount,entry.description||''])];const csv=rows.map(row=>row.map(escapeAccountingCsvCell).join(',')).join('\r\n');const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`accounting_${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('خروجی اسناد فیلترشده دانلود شد.');}
+function exportAccountingExcel(){
+    return downloadExcel('accounting',{
+        type:document.getElementById('accountingFilterType').value,
+        search:document.getElementById('accountingSearch').value.trim(),
+        from:document.getElementById('accountingFromDate').value.trim(),
+        to:document.getElementById('accountingToDate').value.trim()
+    });
+}
+async function downloadSectionBackup(dataset){
+    try{
+        const response=await fetch('/api/backups/'+encodeURIComponent(dataset),{cache:'no-store'});
+        if(!response.ok){
+            const error=await response.json().catch(()=>({}));
+            throw new Error(error.message||'تهیهٔ بکاپ ناموفق بود.');
+        }
+        const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=`baskoul_${dataset}_${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        showToast('بکاپ JSON دانلود شد.');
+    }catch(error){showToast(error.message,'error');}
+}
+async function downloadExcel(dataset,filters={}){
+    try{
+        const query=new URLSearchParams(Object.entries(filters).filter(([,value])=>value));
+        const queryString=query.toString(),suffix=queryString?`?${queryString}`:'';
+        const response=await fetch('/api/exports/'+encodeURIComponent(dataset)+suffix,{cache:'no-store'});
+        if(!response.ok){
+            const error=await response.json().catch(()=>({}));
+            throw new Error(error.message||'ساخت فایل اکسل ناموفق بود.');
+        }
+        const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=`${dataset}_${new Date().toISOString().slice(0,10)}.xlsx`;
+        document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        showToast('فایل اکسل با موفقیت دانلود شد.');
+    }catch(error){showToast(error.message,'error');}
+}
 async function addAccountingEntry(){
     const payload={type:document.getElementById('accountingType').value,date:document.getElementById('accountingDate').value.trim(),title:document.getElementById('accountingTitle').value.trim(),amount:Number(document.getElementById('accountingAmount').value),counterparty:document.getElementById('accountingCounterparty').value.trim(),description:document.getElementById('accountingDescription').value.trim()};
     try{const r=await fetch('/api/accounting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||'ثبت سند ناموفق بود');document.getElementById('accountingTitle').value='';document.getElementById('accountingAmount').value='';document.getElementById('accountingCounterparty').value='';document.getElementById('accountingDescription').value='';if(!await loadAccounting())return;showToast('سند حسابداری ثبت شد.');}catch(e){showToast(e.message,'error');}
@@ -893,7 +1003,7 @@ async function loadBatching(){
         const response=await fetch('/api/batching',{cache:'no-store'});
         const data=await response.json();
         if(!response.ok)throw new Error(data.message||'دریافت اطلاعات بچینگ ناموفق بود.');
-        batchingState={grades:data.grades||[],entries:data.entries||[],openingCementKg:data.openingCementKg||0,stats:data.stats||{}};
+        batchingState={grades:data.grades||[],entries:data.entries||[],openingCementKg:data.openingCementKg||0,capacityCementKg:data.capacityCementKg||0,capacityConfigured:data.capacityConfigured||false,stats:data.stats||{}};
         const dateInput=document.getElementById('batchDate');
         if(dateInput&&!dateInput.value)dateInput.value=getTodayJalali();
         renderBatching();
@@ -903,29 +1013,63 @@ async function loadBatching(){
 }
 function renderBatching(){
     const stats=batchingState.stats||{};
+    const isAdmin=currentUser?.role==='admin';
+    const fillPercent=isAdmin?stats.cementFillPercent:(batchingState.capacityCementKg>0?Math.min(100,Math.max(0,Number(stats.cementStockKg||0)/batchingState.capacityCementKg*100)):null);
     const values={
-        batchCementStock:`${formatBatchNumber(stats.cementStockKg)} kg`,
         batchCementReceived:`${formatBatchNumber(stats.cementReceivedKg)} kg`,
         batchCementConsumed:`${formatBatchNumber(stats.cementConsumedKg)} kg`,
+        batchCementFill:fillPercent===null?'ظرفیت ثبت نشده':`${formatBatchNumber(fillPercent)}٪`,
         batchConcreteIn:`${formatBatchNumber(stats.concreteInM3)} m³`,
         batchConcreteOut:`${formatBatchNumber(stats.concreteOutM3)} m³`
     };
     for(const [id,value] of Object.entries(values)){const element=document.getElementById(id);if(element)element.textContent=value;}
+    const percentage=fillPercent===null?0:Math.min(100,Math.max(0,Number(fillPercent)||0));
+    const fillHeight=159*percentage/100;
+    const fillY=203-fillHeight;
+    const siloFill=document.getElementById('batchSiloFill');
+    const siloSurface=document.getElementById('batchSiloSurface');
+    const siloGraphic=document.querySelector('.batch-silo-illustration svg');
+    if(siloFill){siloFill.setAttribute('y',String(fillY));siloFill.setAttribute('height',String(fillHeight));}
+    if(siloSurface)siloSurface.setAttribute('transform',`translate(0 ${fillY})`);
+    if(siloGraphic){
+        siloGraphic.setAttribute('aria-valuenow',String(percentage));
+        siloGraphic.setAttribute('aria-valuetext',fillPercent===null?'ظرفیت ثبت نشده':`${formatBatchNumber(percentage)} درصد`);
+    }
+    const siloStatus=document.getElementById('batchSiloStatus');
+    if(siloStatus)siloStatus.textContent=fillPercent===null?'برای نمایش سطح، ظرفیت مخزن را تنظیم کنید.':percentage===0?'مخزن خالی است.':percentage>=95?'مخزن نزدیک ظرفیت است.':'سطح سیمان بر اساس موجودی محاسبه شده است.';
+    const siloStock=document.getElementById('batchSiloStock');
+    if(siloStock)siloStock.textContent=`${formatBatchNumber(stats.cementStockKg)} kg`;
+    document.querySelectorAll('.batch-private-metric').forEach(element=>element.hidden=isAdmin);
+    document.getElementById('batchConcreteIn').parentElement.hidden=isAdmin;
+    document.querySelectorAll('.batch-operator-config').forEach(element=>element.hidden=isAdmin);
+    document.querySelectorAll('.batch-admin-config').forEach(element=>element.hidden=!isAdmin);
+    document.querySelectorAll('.batch-operator-only').forEach(element=>element.hidden=isAdmin);
+    const batchType=document.getElementById('batchType');
+    if(isAdmin)batchType.innerHTML='<option value="concrete-out">تولید بتن / خروجی</option><option value="cement-in">ورودی سیمان به بونکر</option>';
 
     const gradeSelect=document.getElementById('batchGrade');
     const selectedGrade=gradeSelect.value;
-    gradeSelect.innerHTML=batchingState.grades.filter(grade=>grade.active!==false).map(grade=>`<option value="${escapeHtml(grade.id)}">${escapeHtml(grade.name)} · ${formatBatchNumber(grade.cementKgPerM3)} kg/m³</option>`).join('')||'<option value="">ابتدا مدیر عیار بتن را تعریف کند</option>';
+    gradeSelect.innerHTML=batchingState.grades.filter(grade=>grade.active!==false).map(grade=>`<option value="${escapeHtml(grade.id)}">${escapeHtml(grade.name)}${isAdmin?'':` · ${formatBatchNumber(grade.cementKgPerM3)} kg/m³`}</option>`).join('')||'<option value="">ابتدا اپراتور بچینگ عیار بتن را تعریف کند</option>';
     if(batchingState.grades.some(grade=>grade.id===selectedGrade&&grade.active!==false))gradeSelect.value=selectedGrade;
 
     const totals=document.getElementById('batchGradeTotals');
     const gradeTotals=(stats.byGrade||[]).map(item=>`<tr><td>${escapeHtml(item.name)}</td><td>${formatBatchNumber(item.inM3)}</td><td>${formatBatchNumber(item.outM3)}</td><td>${formatBatchNumber(Number(item.inM3)-Number(item.outM3))}</td></tr>`).join('');
     totals.innerHTML=gradeTotals||'<tr><td class="table-empty" colspan="4">هنوز گردش متراژی ثبت نشده است.</td></tr>';
 
+    const grades=document.getElementById('batchGrades');
+    if(grades)grades.innerHTML=batchingState.grades.map(grade=>`<tr><td>${escapeHtml(grade.name)}</td><td>${formatBatchNumber(grade.cementKgPerM3)}</td><td><button class="btn btn-outline btn-sm" type="button" onclick="editBatchingGrade('${escapeHtml(grade.id)}')">ویرایش</button></td></tr>`).join('')||'<tr><td class="table-empty" colspan="3">هنوز عیاری ثبت نشده است.</td></tr>';
+
     const entries=document.getElementById('batchEntries');
     const labels={'concrete-in':'ورود بتن','concrete-out':'تولید بتن','cement-in':'ورودی سیمان'};
-    entries.innerHTML=batchingState.entries.map(entry=>`<tr><td>${escapeHtml(entry.date)}</td><td>${labels[entry.type]||'—'}</td><td>${escapeHtml(entry.gradeName||'—')}</td><td>${entry.volumeM3?`${formatBatchNumber(entry.volumeM3)} m³`:'—'}</td><td>${entry.cementKg?`${formatBatchNumber(entry.cementKg)} kg`:'—'}</td><td>${escapeHtml(entry.reference||'—')}</td><td>${escapeHtml(entry.createdBy||'—')}</td><td>${currentUser?.role==='admin'?`<button class="btn btn-danger btn-sm" type="button" onclick="deleteBatchingEntry('${escapeHtml(entry.id)}')">حذف</button>`:'—'}</td></tr>`).join('')||'<tr><td class="table-empty" colspan="8">هنوز عملیاتی ثبت نشده است.</td></tr>';
+    const head=document.getElementById('batchEntriesHead');
+    if(head)head.innerHTML=isAdmin?'<tr><th>تاریخ</th><th>خروجی (m³)</th><th>عملیات</th></tr>':'<tr><th>تاریخ</th><th>عملیات</th><th>عیار</th><th>متراژ</th><th>سیمان</th><th>حواله / توضیح</th><th>کاربر</th><th>عملیات</th></tr>';
+    entries.innerHTML=batchingState.entries.map(entry=>isAdmin?`<tr><td>${escapeHtml(entry.date)}</td><td>${formatBatchNumber(entry.volumeM3)} m³</td><td><button class="btn btn-danger btn-sm" type="button" onclick="deleteBatchingEntry('${escapeHtml(entry.id)}')">حذف</button></td></tr>`:`<tr><td>${escapeHtml(entry.date)}</td><td>${labels[entry.type]||'—'}</td><td>${escapeHtml(entry.gradeName||'—')}</td><td>${entry.volumeM3?`${formatBatchNumber(entry.volumeM3)} m³`:'—'}</td><td>${entry.cementKg?`${formatBatchNumber(entry.cementKg)} kg`:'—'}</td><td>${escapeHtml(entry.reference||'—')}</td><td>${escapeHtml(entry.createdBy||'—')}</td><td><button class="btn btn-outline btn-sm" type="button" onclick="editBatchingEntry('${escapeHtml(entry.id)}')">ویرایش</button></td></tr>`).join('')||`<tr><td class="table-empty" colspan="${isAdmin?3:8}">هنوز عملیاتی ثبت نشده است.</td></tr>`;
     const openingInput=document.getElementById('batchOpeningCement');
-    if(openingInput)openingInput.value=batchingState.openingCementKg;
+    if(openingInput&&!isAdmin)openingInput.value=batchingState.openingCementKg;
+    const capacityInput=document.getElementById('batchCapacity');
+    if(capacityInput)capacityInput.value=batchingState.capacityCementKg||'';
+    const capacityStatus=document.getElementById('batchCapacityStatus');
+    if(capacityStatus)capacityStatus.textContent=batchingState.capacityConfigured?'ظرفیت بونکر تنظیم شده است.':'برای نمایش درصد پرشدگی، ظرفیت بونکر را ثبت کنید.';
 }
 function updateBatchingEntryFields(){
     const isCement=document.getElementById('batchType').value==='cement-in';
@@ -934,31 +1078,82 @@ function updateBatchingEntryFields(){
 }
 async function addBatchingEntry(){
     const type=document.getElementById('batchType').value;
+    const id=document.getElementById('batchEditingEntryId').value;
     const payload={type,date:document.getElementById('batchDate').value.trim(),reference:document.getElementById('batchReference').value.trim()};
     if(type==='cement-in')payload.cementKg=Number(document.getElementById('batchCementAmount').value);
     else {payload.gradeId=document.getElementById('batchGrade').value;payload.volumeM3=Number(document.getElementById('batchVolume').value);}
     try{
-        const response=await fetch('/api/batching/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const response=await fetch(id?'/api/batching/entries/'+encodeURIComponent(id):'/api/batching/entries',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const data=await response.json();
-        if(!response.ok)throw new Error(data.message||'ثبت عملیات بچینگ ناموفق بود.');
+        if(!response.ok)throw new Error(data.message||(id?'ویرایش':'ثبت')+' عملیات بچینگ ناموفق بود.');
         document.getElementById('batchVolume').value='';
         document.getElementById('batchCementAmount').value='';
         document.getElementById('batchReference').value='';
+        cancelBatchingEntryEdit();
         if(!await loadBatching())return;
-        showToast('عملیات بچینگ ثبت شد.');
+        showToast(id?'عملیات بچینگ ویرایش شد.':'عملیات بچینگ ثبت شد.');
     }catch(error){showToast(error.message,'error');}
 }
+function editBatchingEntry(id){
+    const entry=batchingState.entries.find(item=>item.id===id);
+    if(!entry)return showToast('رکورد بچینگ پیدا نشد.','error');
+    document.getElementById('batchEditingEntryId').value=entry.id;
+    const typeInput=document.getElementById('batchType');
+    typeInput.value=entry.type;
+    typeInput.disabled=true;
+    document.getElementById('batchDate').value=entry.date||'';
+    document.getElementById('batchReference').value=entry.reference||'';
+    document.getElementById('batchGrade').value=entry.gradeId||'';
+    document.getElementById('batchVolume').value=entry.volumeM3||'';
+    document.getElementById('batchCementAmount').value=entry.type==='cement-in'?entry.cementKg:'';
+    document.getElementById('batchEntrySaveButton').textContent='ذخیره ویرایش';
+    document.getElementById('batchEntryCancelButton').hidden=false;
+    updateBatchingEntryFields();
+    document.getElementById('batchDate').focus();
+}
+function cancelBatchingEntryEdit(){
+    const id=document.getElementById('batchEditingEntryId');
+    if(id)id.value='';
+    const typeInput=document.getElementById('batchType');
+    if(typeInput)typeInput.disabled=false;
+    const saveButton=document.getElementById('batchEntrySaveButton');
+    if(saveButton)saveButton.textContent='ثبت عملیات';
+    const cancelButton=document.getElementById('batchEntryCancelButton');
+    if(cancelButton)cancelButton.hidden=true;
+    for(const inputId of ['batchVolume','batchCementAmount','batchReference']){const input=document.getElementById(inputId);if(input)input.value='';}
+    updateBatchingEntryFields();
+}
 async function addBatchingGrade(){
+    const id=document.getElementById('batchEditingGradeId').value;
     const payload={name:document.getElementById('batchNewGrade').value.trim(),cementKgPerM3:Number(document.getElementById('batchCementRate').value)};
     try{
-        const response=await fetch('/api/batching/grades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const response=await fetch(id?'/api/batching/grades/'+encodeURIComponent(id):'/api/batching/grades',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const data=await response.json();
-        if(!response.ok)throw new Error(data.message||'تعریف عیار بتن ناموفق بود.');
+        if(!response.ok)throw new Error(data.message||(id?'ویرایش':'تعریف')+' عیار بتن ناموفق بود.');
         document.getElementById('batchNewGrade').value='';
         document.getElementById('batchCementRate').value='';
+        cancelBatchingGradeEdit();
         if(!await loadBatching())return;
-        showToast(data.updated?'نسبت سیمان این عیار به‌روزرسانی شد.':'عیار بتن ثبت شد.');
+        showToast(id?'عیار بتن ویرایش شد.':data.updated?'نسبت سیمان این عیار به‌روزرسانی شد.':'عیار بتن ثبت شد.');
     }catch(error){showToast(error.message,'error');}
+}
+function editBatchingGrade(id){
+    const grade=batchingState.grades.find(item=>item.id===id);
+    if(!grade)return showToast('عیار پیدا نشد.','error');
+    document.getElementById('batchEditingGradeId').value=grade.id;
+    document.getElementById('batchNewGrade').value=grade.name;
+    document.getElementById('batchCementRate').value=grade.cementKgPerM3;
+    document.getElementById('batchGradeSaveButton').textContent='ذخیره ویرایش عیار';
+    document.getElementById('batchGradeCancelButton').hidden=false;
+    document.getElementById('batchNewGrade').focus();
+}
+function cancelBatchingGradeEdit(){
+    const id=document.getElementById('batchEditingGradeId');
+    if(id)id.value='';
+    const saveButton=document.getElementById('batchGradeSaveButton');
+    if(saveButton)saveButton.textContent='ثبت / به‌روزرسانی عیار';
+    const cancelButton=document.getElementById('batchGradeCancelButton');
+    if(cancelButton)cancelButton.hidden=true;
 }
 async function saveBatchingOpeningStock(){
     const openingCementKg=Number(document.getElementById('batchOpeningCement').value);
@@ -968,6 +1163,18 @@ async function saveBatchingOpeningStock(){
         if(!response.ok)throw new Error(data.message||'ذخیره موجودی اولیه ناموفق بود.');
         if(!await loadBatching())return;
         showToast('موجودی اولیه بونکر ذخیره شد.');
+    }catch(error){showToast(error.message,'error');}
+}
+async function saveBatchingCapacity(){
+    const capacityInput=document.getElementById('batchCapacity');
+    const capacityCementKg=Number(capacityInput.value);
+    try{
+        const response=await fetch('/api/batching/capacity',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({capacityCementKg})});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.message||'ذخیره ظرفیت ناموفق بود.');
+        if(!await loadBatching())return;
+        capacityInput.value=String(capacityCementKg);
+        showToast('ظرفیت بونکر ذخیره شد.');
     }catch(error){showToast(error.message,'error');}
 }
 async function deleteBatchingEntry(id){

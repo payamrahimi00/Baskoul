@@ -13,6 +13,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 body {
     font-family: 'Segoe UI', Tahoma, sans-serif;
     background-color: var(--bg);
@@ -1053,6 +1057,25 @@ input[readonly] {
     background: #f0faf9;
 }
 
+.receipt-product-group {
+    margin-bottom: 12px;
+    padding: 10px;
+    border: 1px solid #dce7ed;
+    border-radius: 10px;
+    background: #f8fbfc;
+}
+
+.receipt-product-group h3 {
+    margin: 0 0 8px;
+    color: #24485b;
+    font-size: .9rem;
+}
+
+.receipt-product-group h3 small {
+    color: #64748b;
+    font-weight: normal;
+}
+
 .account-bar {
     margin-bottom: 12px;
     border: 1px solid rgba(148, 212, 220, .15);
@@ -1365,6 +1388,131 @@ input[readonly] {
     overflow-wrap: anywhere;
 }
 
+.batch-fill-metric {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    background: radial-gradient(circle at 15% 50%, #fff8df 0, #f8fcfd 45%, #edf6f7 100%) !important;
+}
+
+.batch-silo-illustration {
+    width: 190px;
+    height: 230px;
+    justify-self: center;
+}
+
+.batch-silo-illustration svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 10px 9px rgba(58, 76, 83, .16));
+}
+
+.silo-roof {
+    fill: #b7c8ce;
+    stroke: #71858d;
+    stroke-width: 4;
+    stroke-linejoin: round;
+}
+
+.silo-shell {
+    fill: #e7eef0;
+    stroke: #70858c;
+    stroke-width: 3;
+}
+
+.silo-shell-outline {
+    fill: none;
+    stroke: #71858d;
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+.silo-rib,
+.silo-inlet,
+.silo-leg,
+.silo-outlet {
+    fill: none;
+    stroke: #7c9299;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.silo-cement-fill {
+    fill: url(#cementGradient);
+    transition: y 1s cubic-bezier(.2, .75, .25, 1), height 1s cubic-bezier(.2, .75, .25, 1);
+}
+
+.silo-cement-surface path {
+    fill: #f0ca7e;
+    opacity: .9;
+    animation: silo-cement-wave 2.8s ease-in-out infinite alternate;
+}
+
+.batch-silo-details > span {
+    color: #637a89;
+    font-size: .82rem;
+}
+
+.batch-silo-details > strong {
+    display: block;
+    margin-top: 5px;
+    color: #8a641e;
+    font-size: clamp(1.35rem, 2.4vw, 2rem);
+}
+
+.batch-silo-adjust {
+    margin-top: 14px;
+    padding: 13px;
+    border: 1px solid #e8d8ae;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .8);
+}
+
+.batch-silo-adjust > strong {
+    display: block;
+    margin-bottom: 10px;
+    color: #73531a;
+    font-size: .9rem;
+}
+
+.batch-silo-adjust label {
+    display: block;
+    margin-bottom: 6px;
+    color: #637a89;
+    font-size: .78rem;
+}
+
+.batch-silo-adjust .form-row {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.batch-silo-adjust .form-row input {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.batch-silo-adjust .form-row .btn {
+    flex: 0 0 auto;
+}
+
+.batch-silo-adjust small {
+    display: block;
+    margin-top: 8px;
+    color: #748795;
+    font-size: .72rem;
+    line-height: 1.7;
+}
+
+@keyframes silo-cement-wave {
+    from { transform: translateX(-5px); }
+    to { transform: translateX(5px); }
+}
+
 .batching-forms,
 .batching-tables {
     display: grid;
@@ -1443,6 +1591,14 @@ body.role-viewer #batchingCard {
     display: none !important;
 }
 
+body.role-viewer #workbookCard {
+    display: none !important;
+}
+
+#workbookCard {
+    grid-column: 1 / -1;
+}
+
 body.role-batching .sidebar > .card:not(#batchingCard) {
     display: none !important;
 }
@@ -1452,10 +1608,66 @@ body.role-batching #batchingCard {
     grid-column: 1 / -1;
 }
 
-body.role-batching #batchGradeAdmin,
+body.role-batching .batch-admin-config,
 body.role-batching .app-header .paper-selector,
 body.role-batching .app-header .header-actions {
     display: none !important;
+}
+
+body.role-batching .batch-operator-config {
+    display: block !important;
+}
+
+body.role-admin #batchingCard .batching-hero,
+body.role-admin #batchingCard .batching-forms,
+body.role-admin #batchingCard .batching-tables,
+body.role-admin #batchSiloStatus {
+    display: none !important;
+}
+
+body.role-admin #batchingCard .batching-metrics > div:not(.batch-fill-metric):not(.batch-admin-output) {
+    display: none !important;
+}
+
+body.role-admin #batchingCard .batch-admin-output {
+    grid-column: 1 / -1;
+}
+
+body.role-admin .batch-operator-config,
+body.role-admin .batch-operator-only {
+    display: none !important;
+}
+
+.workbook-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 10px 0;
+}
+
+.workbook-table-wrap {
+    max-width: 100%;
+    overflow: auto;
+    border: 1px solid #dce7ed;
+    border-radius: 10px;
+}
+
+.workbook-table {
+    min-width: 900px;
+}
+
+.workbook-table input,
+.workbook-table select {
+    min-width: 105px;
+    padding: 6px;
+}
+
+.workbook-table td:first-child {
+    width: 36px;
+}
+
+.workbook-selected {
+    background: #dbeafe !important;
 }
 
 .toast {
@@ -1530,6 +1742,16 @@ body.role-batching .app-header .header-actions {
 
     .batching-metrics {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .batch-fill-metric {
+        grid-template-columns: 130px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .batch-silo-illustration {
+        width: 130px;
+        height: 190px;
     }
 
     .batching-hero {
@@ -1654,6 +1876,17 @@ body.role-batching .app-header .header-actions {
 
     .batching-metrics {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .batch-fill-metric {
+        grid-template-columns: 105px minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px !important;
+    }
+
+    .batch-silo-illustration {
+        width: 105px;
+        height: 160px;
     }
 
     .receipt-actions {
