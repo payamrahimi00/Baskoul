@@ -98,7 +98,7 @@ function loadHtmlPage(filename){
 }
 const INDEX_HTML=loadHtmlPage('Index.html');
 const SHARE_HTML=loadHtmlPage('share.html');
-const BATCHING_HTML=loadHtmlPage(path.join('batching','index.html'));
+const BATCHING_HTML=loadHtmlPage('batching.html');
 function ensureFiles(){ fs.mkdirSync(DATA_DIR,{recursive:true}); fs.mkdirSync(BATCHING_DIR,{recursive:true}); if(!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE,JSON.stringify(DEFAULT_DATA,null,2)); if(!fs.existsSync(SHARES_FILE)) fs.writeFileSync(SHARES_FILE,'[]'); if(!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE,'[]'); if(!fs.existsSync(BATCHING_FILE)) fs.writeFileSync(BATCHING_FILE,JSON.stringify(DEFAULT_BATCHING,null,2)); }
 function readJson(file,fallback){ ensureFiles(); try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch(e){console.error('Read error:',file,e.message);return fallback;} }
 function readData(){ const d=readJson(DATA_FILE,DEFAULT_DATA); return {...DEFAULT_DATA,...d,customers:Array.isArray(d.customers)?d.customers:[],products:Array.isArray(d.products)?d.products:[],vehicles:Array.isArray(d.vehicles)?d.vehicles:[],receipts:Array.isArray(d.receipts)?d.receipts.map(normalizeReceipt):[],transactions:Array.isArray(d.transactions)?d.transactions:[],logo:typeof d.logo==='string'?d.logo:''}; }
@@ -499,7 +499,7 @@ app.get('/api/public-receipts/:token/export',async(req,res,next)=>{
   }catch(error){next(error);}
 });
 app.get('/share/:token',(_req,res)=>res.type('html').send(SHARE_HTML));
-app.get('/batching',(_req,res)=>res.set('Cache-Control','no-store').type('html').send(BATCHING_HTML));
+app.get(['/batching','/batching.html'],(_req,res)=>res.set('Cache-Control','no-store').type('html').send(BATCHING_HTML));
 app.get('/batching/app.js',(_req,res)=>res.type('application/javascript').sendFile(path.join(BATCHING_DIR,'app.js')));
 app.get('/batching/style.css',(_req,res)=>res.type('text/css').sendFile(path.join(BATCHING_DIR,'style.css')));
 app.use('/css',express.static(path.join(PROJECT_ROOT,'css'),{index:false}));app.use('/js',express.static(path.join(PROJECT_ROOT,'js'),{index:false}));
