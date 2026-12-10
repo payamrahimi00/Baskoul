@@ -41,9 +41,9 @@
   <div class="table-wrap"><table><thead><tr><th>تاریخ</th><th>نوع سند</th><th>شرح</th><th>مبلغ (ریال)</th><th>توضیحات</th></tr></thead><tbody id="accountingRows"></tbody></table></div>
 </section>
 </main>
+<script src="./js/api.js"></script>
 <script>
-const APP_BASE_PATH=window.APP_BASE_PATH||'';
-const apiFetch=(url,options)=>fetch(`${APP_BASE_PATH}${url}`,options);
+const apiFetch=(url,options)=>window.BaskoulAPI.fetch(url,options);
 const token=location.pathname.split('/').filter(Boolean).pop();
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=v=>new Intl.NumberFormat('fa-IR').format(Number(v)||0);

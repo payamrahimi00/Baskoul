@@ -1,6 +1,5 @@
 // ===== STATE MANAGEMENT =====
-const APP_BASE_PATH = window.APP_BASE_PATH || '';
-const apiFetch = (url, options) => fetch(`${APP_BASE_PATH}${url}`, options);
+const apiFetch = (url, options) => window.BaskoulAPI.fetch(url, options);
 const DB_KEYS = {
     CUSTOMERS: 'weighbridge_customers',
     PRODUCTS: 'weighbridge_products',

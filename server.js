@@ -74,15 +74,19 @@ const DEFAULT_DATA = { version: '4.0', customers: ['شرکت نمونه', 'فو�
 const DEFAULT_BATCHING = { openingCementKg: 0, capacityCementKg: 0, grades: [], entries: [] };
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-if(APP_BASE_PATH)app.use((req,res,next)=>{
+app.use((req,res,next)=>{
   const requestPath=req.path;
-  if(requestPath===APP_BASE_PATH){
+  if(APP_BASE_PATH&&requestPath===APP_BASE_PATH){
     const suffix=req.url.slice(APP_BASE_PATH.length).replace(/^\/+/,'');
     return res.redirect(308,`${APP_BASE_PATH}/${suffix}`);
   }
-  if(requestPath.startsWith(`${APP_BASE_PATH}/`)){
+  if(APP_BASE_PATH&&requestPath.startsWith(`${APP_BASE_PATH}/`)){
     req.url=req.url.slice(APP_BASE_PATH.length);
     return next();
+  }
+  if(!APP_BASE_PATH&&requestPath!=='/api'&&!requestPath.startsWith('/api/')){
+    const apiIndex=req.url.indexOf('/api/');
+    if(apiIndex>0)req.url=req.url.slice(apiIndex);
   }
   next();
 });
@@ -91,8 +95,11 @@ function loadHtmlPage(filename){
   const source=fs.readFileSync(path.join(__dirname,filename),'utf8');
   const marker='<!-- APP_RUNTIME_CONFIG -->';
   if(!source.includes(marker))throw new Error(`${filename} is missing the app runtime configuration marker.`);
-  const runtimeConfig=`<base href="${APP_BASE_PATH||''}/"><script>window.APP_BASE_PATH=${JSON.stringify(APP_BASE_PATH)};</script>`;
-  return source.replace(marker,runtimeConfig);
+  const runtimeConfig=`<base href="${APP_BASE_PATH?`${APP_BASE_PATH}/`:'./'}"><script>window.APP_BASE_PATH=${JSON.stringify(APP_BASE_PATH)};</script>`;
+  const page=source.replace(marker,runtimeConfig);
+  return filename==='share.html'
+    ?page.replace('<script src="./js/api.js"></script>',`<script src="${APP_BASE_PATH}/js/api.js"></script>`)
+    :page;
 }
 const INDEX_HTML=loadHtmlPage('Index.html');
 const SHARE_HTML=loadHtmlPage('share.html');
@@ -498,6 +505,8 @@ app.get('/api/public-receipts/:token/export',async(req,res,next)=>{
 app.get('/share/:token',(_req,res)=>res.type('html').send(SHARE_HTML));
 app.use('/css',express.static(path.join(__dirname,'css'),{index:false}));app.use('/js',express.static(path.join(__dirname,'js'),{index:false}));
 app.get(['/','/Index.html'],(_req,res)=>res.type('html').send(INDEX_HTML));
-app.use((req,res)=>req.path.startsWith('/api/')?res.status(404).json({success:false,message:'API route not found'}):res.status(404).send('صفحه موردنظر پیدا نشد.'));
+app.use((req,res)=>req.path==='/api'||req.path.startsWith('/api/')
+  ?res.status(404).json({success:false,code:'API_ROUTE_NOT_FOUND',message:'API route not found',method:req.method,path:req.path})
+  :res.status(404).send('صفحه موردنظر پیدا نشد.'));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(err.status||500).json({success:false,message:err.status===413?'حجم درخواست بیش از حد مجاز است.':'خطای داخلی سرور.'});});
 ensureFiles();app.listen(PORT,HOST,()=>console.log(`Baskoul v4 running at http://${HOST}:${PORT}`));
