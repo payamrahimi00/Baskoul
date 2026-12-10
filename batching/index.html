@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- APP_RUNTIME_CONFIG -->
+  <title>داشبورد بچینگ بتن</title>
+  <link rel="stylesheet" href="./batching/style.css">
+</head>
+<body>
+  <main class="page-shell">
+    <section id="loginGate" class="panel login-panel">
+      <div class="eyebrow">سامانه باسکول</div>
+      <h1>ورود به صفحه بچینگ</h1>
+      <p class="muted">با حساب کاربری اپراتور بچینگ وارد شوید.</p>
+      <form id="loginForm">
+        <label for="username">نام کاربری</label>
+        <input id="username" name="username" autocomplete="username" required>
+        <label for="password">رمز عبور</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="button primary" type="submit">ورود</button>
+      </form>
+      <p id="loginMessage" class="notice" role="alert" aria-live="polite"></p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">کنترل تولید و مواد اولیه</div>
+          <h1>داشبورد بچینگ بتن</h1>
+        </div>
+        <div class="account">
+          <span id="accountLabel"></span>
+          <a class="button secondary" href="./">صفحه اصلی</a>
+          <button id="refreshButton" class="button secondary" type="button">به‌روزرسانی</button>
+          <button id="logoutButton" class="button secondary" type="button">خروج</button>
+        </div>
+      </header>
+
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+
+      <section class="metrics" aria-label="خلاصه بچینگ">
+        <article class="panel metric">
+          <span>موجودی سیمان</span>
+          <strong id="cementStock">۰ kg</strong>
+          <small id="cementCapacity">ظرفیت ثبت نشده</small>
+          <div class="progress"><span id="cementFill"></span></div>
+        </article>
+        <article class="panel metric">
+          <span>سیمان ورودی / مصرف‌شده</span>
+          <strong id="cementFlow">۰ / ۰ kg</strong>
+          <small>از ابتدای ثبت گردش‌ها</small>
+        </article>
+        <article class="panel metric">
+          <span>بتن خروجی / ورودی</span>
+          <strong id="concreteFlow">۰ / ۰ m³</strong>
+          <small>بر اساس گردش‌های ثبت‌شده</small>
+        </article>
+      </section>
+
+      <section class="forms-grid">
+        <article class="panel">
+          <h2>ثبت عملیات بچینگ</h2>
+          <form id="entryForm">
+            <label for="entryType">نوع عملیات</label>
+            <select id="entryType">
+              <option value="concrete-out">تولید بتن / خروجی</option>
+              <option value="concrete-in">ورود بتن</option>
+              <option value="cement-in">ورودی سیمان به بونکر</option>
+            </select>
+            <label for="entryDate">تاریخ</label>
+            <input id="entryDate" maxlength="30" required>
+            <input id="entryId" type="hidden">
+            <div id="concreteFields">
+              <label for="entryGrade">عیار بتن</label>
+              <select id="entryGrade" required></select>
+              <label for="entryVolume">متراژ (m³)</label>
+              <input id="entryVolume" type="number" min="0.01" step="0.01">
+            </div>
+            <div id="cementFields" hidden>
+              <label for="entryCement">سیمان ورودی (kg)</label>
+              <input id="entryCement" type="number" min="0.01" step="0.01">
+            </div>
+            <label for="entryReference">شماره حواله / توضیح</label>
+            <input id="entryReference" maxlength="100">
+            <div class="button-row">
+              <button id="entrySubmit" class="button primary" type="submit">ثبت عملیات</button>
+              <button id="entryCancel" class="button secondary" type="button" hidden>لغو ویرایش</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="panel">
+          <h2>طرح اختلاط و بونکر</h2>
+          <form id="gradeForm">
+            <input id="gradeId" type="hidden">
+            <label for="gradeName">نام عیار بتن</label>
+            <input id="gradeName" maxlength="50" placeholder="مثلاً بتن ۳۵۰" required>
+            <label for="cementRate">سیمان هر مترمکعب (kg/m³)</label>
+            <input id="cementRate" type="number" min="0.01" max="2000" step="0.01" required>
+            <div class="button-row">
+              <button id="gradeSubmit" class="button primary" type="submit">ثبت عیار</button>
+              <button id="gradeCancel" class="button secondary" type="button" hidden>لغو ویرایش</button>
+            </div>
+          </form>
+          <form id="capacityForm" class="compact-form">
+            <label for="capacity">ظرفیت بونکر سیمان (kg)</label>
+            <div class="button-row">
+              <input id="capacity" type="number" min="1" step="1" required>
+              <button class="button secondary" type="submit">ذخیره ظرفیت</button>
+            </div>
+          </form>
+          <form id="openingStockForm" class="compact-form">
+            <label for="openingStock">موجودی اولیه سیمان (kg)</label>
+            <div class="button-row">
+              <input id="openingStock" type="number" min="0" step="0.01" required>
+              <button class="button secondary" type="submit">ذخیره موجودی</button>
+            </div>
+          </form>
+          <h3>عیارهای ثبت‌شده</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>عیار</th><th>سیمان (kg/m³)</th><th>عملیات</th></tr></thead>
+              <tbody id="gradesTable"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel table-panel">
+        <h2>جمع متراژ به تفکیک عیار</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>عیار</th><th>ورودی (m³)</th><th>خروجی (m³)</th><th>خالص (m³)</th></tr></thead>
+            <tbody id="gradeTotalsTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <h2>گردش‌های اخیر بچینگ</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>تاریخ</th><th>نوع عملیات</th><th>عیار</th><th>متراژ</th><th>سیمان</th><th>توضیح</th><th>ثبت‌کننده</th><th>عملیات</th></tr></thead>
+            <tbody id="entriesTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <h2>قبض‌های بتن خروجی</h2>
+        <p id="receiptSummary" class="muted"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>شماره قبض</th><th>تاریخ</th><th>ساعت</th><th>مشتری</th><th>کالا</th><th>وزن خالص</th><th>حجم</th></tr></thead>
+            <tbody id="receiptsTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script src="./batching/app.js" defer></script>
+</body>
+</html>

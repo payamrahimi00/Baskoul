@@ -23,7 +23,6 @@ let accountingEntries = [];
 let systemUsers = [];
 let batchingState = { grades: [], entries: [], openingCementKg: 0, capacityCementKg: 0, capacityConfigured: false, stats: {} };
 let batchingConcreteReceipts = [];
-let batchingReceiptRefreshTimer = null;
 let workbookData = {};
 let activeWorkbookDataset = '';
 let workbookDirty = false;
@@ -84,16 +83,7 @@ async function initializeApp() {
     document.body.classList.toggle('role-batching', currentUser.role === 'batching');
     document.body.classList.toggle('role-admin', currentUser.role === 'admin');
     if (currentUser.role === 'batching') {
-        document.querySelector('.app-header h1').textContent = '🏭 داشبورد کنترل بچینگ بتن';
-        await loadBatching();
-        // Keep the operator's receipt list synchronized with receipts saved by the administrator.
-        if (batchingReceiptRefreshTimer) clearInterval(batchingReceiptRefreshTimer);
-        batchingReceiptRefreshTimer = setInterval(() => {
-            if (document.visibilityState === 'visible' && currentUser?.role === 'batching') loadBatchingConcreteReceipts();
-        }, 30000);
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && currentUser?.role === 'batching') loadBatchingConcreteReceipts();
-        });
+        window.location.replace(`${APP_BASE_PATH}/batching`);
         return;
     }
     try {
