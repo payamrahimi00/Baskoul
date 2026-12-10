@@ -32,6 +32,15 @@ loadEnvFile(path.join(__dirname, '.env'));
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
+function normalizeAppBasePath(value) {
+  const candidate=String(value||'').trim();
+  if(!candidate||candidate==='/')return '';
+  if(!candidate.startsWith('/')||candidate.includes('//')||/[?#\\%]/.test(candidate))throw new Error('APP_BASE_PATH must be an absolute URL path without query, fragment, or encoded characters.');
+  const segments=candidate.split('/').filter(Boolean);
+  if(segments.some(segment=>segment==='.'||segment==='..'||!/^[A-Za-z0-9._~-]+$/.test(segment)))throw new Error('APP_BASE_PATH contains an invalid path segment.');
+  return `/${segments.join('/')}`;
+}
+const APP_BASE_PATH=normalizeAppBasePath(process.env.APP_BASE_PATH);
 const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'Recovery.json');
 const SHARES_FILE = path.join(DATA_DIR, 'share-links.json');
@@ -56,7 +65,28 @@ const DEFAULT_DATA = { version: '4.0', customers: ['شرکت نمونه', 'فو�
 const DEFAULT_BATCHING = { openingCementKg: 0, capacityCementKg: 0, grades: [], entries: [] };
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+if(APP_BASE_PATH)app.use((req,res,next)=>{
+  const requestPath=req.path;
+  if(requestPath===APP_BASE_PATH){
+    const suffix=req.url.slice(APP_BASE_PATH.length).replace(/^\/+/,'');
+    return res.redirect(308,`${APP_BASE_PATH}/${suffix}`);
+  }
+  if(requestPath.startsWith(`${APP_BASE_PATH}/`)){
+    req.url=req.url.slice(APP_BASE_PATH.length);
+    return next();
+  }
+  next();
+});
 app.use(express.json({ limit: process.env.MAX_BODY_SIZE || '15mb' }));
+function loadHtmlPage(filename){
+  const source=fs.readFileSync(path.join(__dirname,filename),'utf8');
+  const marker='<!-- APP_RUNTIME_CONFIG -->';
+  if(!source.includes(marker))throw new Error(`${filename} is missing the app runtime configuration marker.`);
+  const runtimeConfig=`<base href="${APP_BASE_PATH||''}/"><script>window.APP_BASE_PATH=${JSON.stringify(APP_BASE_PATH)};</script>`;
+  return source.replace(marker,runtimeConfig);
+}
+const INDEX_HTML=loadHtmlPage('Index.html');
+const SHARE_HTML=loadHtmlPage('share.html');
 function ensureFiles(){ fs.mkdirSync(DATA_DIR,{recursive:true}); if(!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE,JSON.stringify(DEFAULT_DATA,null,2)); if(!fs.existsSync(SHARES_FILE)) fs.writeFileSync(SHARES_FILE,'[]'); if(!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE,'[]'); if(!fs.existsSync(BATCHING_FILE)) fs.writeFileSync(BATCHING_FILE,JSON.stringify(DEFAULT_BATCHING,null,2)); }
 function readJson(file,fallback){ ensureFiles(); try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch(e){console.error('Read error:',file,e.message);return fallback;} }
 function readData(){ const d=readJson(DATA_FILE,DEFAULT_DATA); return {...DEFAULT_DATA,...d,customers:Array.isArray(d.customers)?d.customers:[],products:Array.isArray(d.products)?d.products:[],vehicles:Array.isArray(d.vehicles)?d.vehicles:[],receipts:Array.isArray(d.receipts)?d.receipts.map(normalizeReceipt):[],transactions:Array.isArray(d.transactions)?d.transactions:[],logo:typeof d.logo==='string'?d.logo:''}; }
@@ -422,7 +452,7 @@ app.get('/api/backups/:dataset',auth,(req,res)=>{
   res.attachment(`baskoul_${filename}_${new Date().toISOString().slice(0,10)}.json`);
   res.send(JSON.stringify(backup,null,2));
 });
-app.post('/api/share-links',auth,admin,async(req,res)=>{const customer=String(req.body?.customer||'').trim();if(!customer)return res.status(400).json({success:false,message:'صاحب کالا را انتخاب کنید.'});const data=readData();if(!data.customers.includes(customer))return res.status(404).json({success:false,message:'مشتری در فهرست تعریف نشده است.'});const token=crypto.randomBytes(24).toString('base64url');const links=readJson(SHARES_FILE,[]);links.push({tokenHash:sha(token),customer,createdAt:new Date().toISOString(),createdBy:req.user.username,active:true});await atomicWrite(SHARES_FILE,links);res.json({success:true,customer,url:`${req.protocol}://${req.get('host')}/share/${token}`});});
+app.post('/api/share-links',auth,admin,async(req,res)=>{const customer=String(req.body?.customer||'').trim();if(!customer)return res.status(400).json({success:false,message:'صاحب کالا را انتخاب کنید.'});const data=readData();if(!data.customers.includes(customer))return res.status(404).json({success:false,message:'مشتری در فهرست تعریف نشده است.'});const token=crypto.randomBytes(24).toString('base64url');const links=readJson(SHARES_FILE,[]);links.push({tokenHash:sha(token),customer,createdAt:new Date().toISOString(),createdBy:req.user.username,active:true});await atomicWrite(SHARES_FILE,links);res.json({success:true,customer,url:`${req.protocol}://${req.get('host')}${APP_BASE_PATH}/share/${token}`});});
 app.get('/api/public-receipts/:token',(req,res)=>{const hash=sha(req.params.token);const links=readJson(SHARES_FILE,[]);const link=links.find(x=>x.tokenHash===hash&&x.active);if(!link)return res.status(404).json({success:false,message:'لینک معتبر نیست یا غیرفعال شده است.'});const data=readData();const receipts=data.receipts.filter(r=>String(r.customer||r.customerName||'').trim()===link.customer).map(({ticketNo,date,time,product,plate,driver,net,destination})=>({ticketNo,date,time,product,plate,driver,net,destination}));const transactions=data.transactions.filter(t=>String(t.counterparty||'').trim()===link.customer).map(({id,type,title,amount,date,description})=>({id,type,title,amount,date,description}));res.set('Cache-Control','no-store');res.json({success:true,customer:link.customer,receipts,transactions});});
 app.get('/api/public-receipts/:token/export',async(req,res,next)=>{
   try{
@@ -437,9 +467,9 @@ app.get('/api/public-receipts/:token/export',async(req,res,next)=>{
     });
   }catch(error){next(error);}
 });
-app.get('/share/:token',(_req,res)=>res.sendFile(path.join(__dirname,'share.html')));
+app.get('/share/:token',(_req,res)=>res.type('html').send(SHARE_HTML));
 app.use('/css',express.static(path.join(__dirname,'css'),{index:false}));app.use('/js',express.static(path.join(__dirname,'js'),{index:false}));
-app.get(['/','/Index.html'],(_req,res)=>res.sendFile(path.join(__dirname,'Index.html')));
+app.get(['/','/Index.html'],(_req,res)=>res.type('html').send(INDEX_HTML));
 app.use((req,res)=>req.path.startsWith('/api/')?res.status(404).json({success:false,message:'API route not found'}):res.status(404).send('صفحه موردنظر پیدا نشد.'));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(err.status||500).json({success:false,message:err.status===413?'حجم درخواست بیش از حد مجاز است.':'خطای داخلی سرور.'});});
 ensureFiles();app.listen(PORT,HOST,()=>console.log(`Baskoul v4 running at http://${HOST}:${PORT}`));

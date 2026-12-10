@@ -1,4 +1,6 @@
 // ===== STATE MANAGEMENT =====
+const APP_BASE_PATH = window.APP_BASE_PATH || '';
+const apiFetch = (url, options) => fetch(`${APP_BASE_PATH}${url}`, options);
 const DB_KEYS = {
     CUSTOMERS: 'weighbridge_customers',
     PRODUCTS: 'weighbridge_products',
@@ -46,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (event.target === ticketPreviewDialog) closeTicketPreview();
     });
     try {
-        const response = await fetch('/api/session', { cache: 'no-store' });
+        const response = await apiFetch('/api/session', { cache: 'no-store' });
         const session = await response.json();
         if (session.authenticated) { currentUser = session.user; await initializeApp(); }
     } catch (e) { console.error(e); }
@@ -57,7 +59,7 @@ async function loginUser(event) {
     const errorBox = document.getElementById('loginError');
     errorBox.textContent = '';
     try {
-        const response = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'},
+        const response = await apiFetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'},
             body:JSON.stringify({username:document.getElementById('loginUsername').value.trim(),password:document.getElementById('loginPassword').value}) });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.message || 'ورود ناموفق بود.');
@@ -68,7 +70,7 @@ async function loginUser(event) {
 }
 
 async function logoutUser() {
-    await fetch('/api/logout', {method:'POST'});
+    await apiFetch('/api/logout', {method:'POST'});
     location.reload();
 }
 
@@ -86,7 +88,7 @@ async function initializeApp() {
         return;
     }
     try {
-        const response = await fetch('/api/get-recovery', { cache: 'no-store' });
+        const response = await apiFetch('/api/get-recovery', { cache: 'no-store' });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const saved = await response.json();
         db = { customers:Array.isArray(saved.customers)?saved.customers:db.customers, products:Array.isArray(saved.products)?saved.products:db.products,
@@ -152,7 +154,7 @@ async function saveData(key, value) {
     };
 
     try {
-        const response = await fetch('/api/save-recovery', {
+        const response = await apiFetch('/api/save-recovery', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(recoveryData)
@@ -174,7 +176,7 @@ async function createCustomerShare() {
     const resultBox = document.getElementById('shareResult');
     resultBox.textContent = 'در حال ساخت لینک...';
     try {
-        const response = await fetch('/api/share-links', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({customer}) });
+        const response = await apiFetch('/api/share-links', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({customer}) });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.message || 'ساخت لینک ناموفق بود.');
         resultBox.innerHTML = `<strong>${escapeHtml(result.customer)}</strong><br><a href="${escapeHtml(result.url)}" target="_blank" rel="noopener">${escapeHtml(result.url)}</a><br><button class="btn btn-outline btn-sm" type="button" onclick="navigator.clipboard.writeText(this.previousElementSibling.href)">کپی لینک</button>`;
@@ -818,7 +820,7 @@ function importBackupJSON(event) {
 
                 if (!await saveData('all', null)) throw new Error('ذخیره اطلاعات بازیابی‌شده ناموفق بود.');
                 if (importedData.batching) {
-                    const response = await fetch('/api/batching/restore', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({batching:importedData.batching}) });
+                    const response = await apiFetch('/api/batching/restore', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({batching:importedData.batching}) });
                     const result = await response.json();
                     if (!response.ok || !result.success) throw new Error(result.message || 'بازیابی اطلاعات بچینگ ناموفق بود.');
                 }
@@ -850,7 +852,7 @@ async function resetDatabase() {
         try {
             const recoverySaved = await saveData('all', null);
             if (!recoverySaved) throw new Error('بازنشانی اطلاعات باسکول ناموفق بود؛ موجودی بچینگ تغییری نکرد.');
-            const response = await fetch('/api/batching', { method:'DELETE' });
+            const response = await apiFetch('/api/batching', { method:'DELETE' });
             const result = await response.json();
             if (!response.ok || !result.success) throw new Error(result.message || 'بازنشانی کامل انجام نشد.');
             location.reload();
@@ -862,7 +864,7 @@ async function resetDatabase() {
 
 // ===== MULTI-USER ADMINISTRATION =====
 async function loadSystemUsers(){
-    try{const r=await fetch('/api/users',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'خطا در دریافت کاربران');systemUsers=d.users||[];renderSystemUsers();}catch(e){showToast(e.message,'error');}
+    try{const r=await apiFetch('/api/users',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'خطا در دریافت کاربران');systemUsers=d.users||[];renderSystemUsers();}catch(e){showToast(e.message,'error');}
 }
 function renderSystemUsers(){
     const el=document.getElementById('usersList');if(!el)return;
@@ -871,10 +873,10 @@ function renderSystemUsers(){
 }
 async function createSystemUser(){
     const username=document.getElementById('newUsername').value.trim(),password=document.getElementById('newUserPassword').value,role=document.getElementById('newUserRole').value;
-    try{const r=await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,role})});const d=await r.json();if(!r.ok)throw new Error(d.message||'ایجاد کاربر ناموفق بود');document.getElementById('newUsername').value='';document.getElementById('newUserPassword').value='';await loadSystemUsers();showToast('حساب کاربری ایجاد شد.');}catch(e){showToast(e.message,'error');}
+    try{const r=await apiFetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,role})});const d=await r.json();if(!r.ok)throw new Error(d.message||'ایجاد کاربر ناموفق بود');document.getElementById('newUsername').value='';document.getElementById('newUserPassword').value='';await loadSystemUsers();showToast('حساب کاربری ایجاد شد.');}catch(e){showToast(e.message,'error');}
 }
 async function toggleSystemUser(id,active){
-    try{const r=await fetch('/api/users/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({active})});const d=await r.json();if(!r.ok)throw new Error(d.message||'عملیات ناموفق بود');await loadSystemUsers();}catch(e){showToast(e.message,'error');}
+    try{const r=await apiFetch('/api/users/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({active})});const d=await r.json();if(!r.ok)throw new Error(d.message||'عملیات ناموفق بود');await loadSystemUsers();}catch(e){showToast(e.message,'error');}
 }
 
 // ===== INTERNAL WORKBOOK =====
@@ -894,7 +896,7 @@ async function loadWorkbookDataset(){
     }
     status.textContent='در حال بارگذاری جدول...';
     try{
-        const response=await fetch('/api/workbook',{cache:'no-store'}),data=await response.json();
+        const response=await apiFetch('/api/workbook',{cache:'no-store'}),data=await response.json();
         if(!response.ok)throw new Error(data.message||'دریافت جدول ناموفق بود.');
         workbookData=data;
         activeWorkbookDataset=dataset;
@@ -962,7 +964,7 @@ async function saveWorkbookDataset(){
         return item;
     });
     try{
-        const response=await fetch('/api/workbook/'+encodeURIComponent(dataset),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows})});
+        const response=await apiFetch('/api/workbook/'+encodeURIComponent(dataset),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows})});
         const result=await response.json();
         if(!response.ok)throw new Error(result.message||'ذخیره جدول ناموفق بود.');
         if(dataset==='transactions'){workbookData.transactions=rows;db.transactions=rows;await loadAccounting();}
@@ -976,7 +978,7 @@ async function saveWorkbookDataset(){
 
 // ===== ACCOUNTING LEDGER =====
 async function loadAccounting(){
-    try{const r=await fetch('/api/accounting',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'خطا در دریافت دفتر حسابداری');accountingEntries=d.transactions||[];renderAccounting();return true;}catch(e){showToast(e.message,'error');return false;}
+    try{const r=await apiFetch('/api/accounting',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'خطا در دریافت دفتر حسابداری');accountingEntries=d.transactions||[];renderAccounting();return true;}catch(e){showToast(e.message,'error');return false;}
 }
 function formatMoney(value){return new Intl.NumberFormat('fa-IR').format(Number(value)||0)+' ریال';}
 function renderAccounting(){
@@ -999,7 +1001,7 @@ function exportAccountingExcel(){
 }
 async function downloadSectionBackup(dataset){
     try{
-        const response=await fetch('/api/backups/'+encodeURIComponent(dataset),{cache:'no-store'});
+        const response=await apiFetch('/api/backups/'+encodeURIComponent(dataset),{cache:'no-store'});
         if(!response.ok){
             const error=await response.json().catch(()=>({}));
             throw new Error(error.message||'تهیهٔ بکاپ ناموفق بود.');
@@ -1014,7 +1016,7 @@ async function downloadExcel(dataset,filters={}){
     try{
         const query=new URLSearchParams(Object.entries(filters).filter(([,value])=>value));
         const queryString=query.toString(),suffix=queryString?`?${queryString}`:'';
-        const response=await fetch('/api/exports/'+encodeURIComponent(dataset)+suffix,{cache:'no-store'});
+        const response=await apiFetch('/api/exports/'+encodeURIComponent(dataset)+suffix,{cache:'no-store'});
         if(!response.ok){
             const error=await response.json().catch(()=>({}));
             throw new Error(error.message||'ساخت فایل اکسل ناموفق بود.');
@@ -1027,15 +1029,15 @@ async function downloadExcel(dataset,filters={}){
 }
 async function addAccountingEntry(){
     const payload={type:document.getElementById('accountingType').value,date:document.getElementById('accountingDate').value.trim(),title:document.getElementById('accountingTitle').value.trim(),amount:Number(document.getElementById('accountingAmount').value),counterparty:document.getElementById('accountingCounterparty').value.trim(),description:document.getElementById('accountingDescription').value.trim()};
-    try{const r=await fetch('/api/accounting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||'ثبت سند ناموفق بود');document.getElementById('accountingTitle').value='';document.getElementById('accountingAmount').value='';document.getElementById('accountingCounterparty').value='';document.getElementById('accountingDescription').value='';if(!await loadAccounting())return;showToast('سند حسابداری ثبت شد.');}catch(e){showToast(e.message,'error');}
+    try{const r=await apiFetch('/api/accounting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.message||'ثبت سند ناموفق بود');document.getElementById('accountingTitle').value='';document.getElementById('accountingAmount').value='';document.getElementById('accountingCounterparty').value='';document.getElementById('accountingDescription').value='';if(!await loadAccounting())return;showToast('سند حسابداری ثبت شد.');}catch(e){showToast(e.message,'error');}
 }
-async function deleteAccountingEntry(id){if(!confirm('سند حسابداری حذف شود؟'))return;try{const r=await fetch('/api/accounting/'+encodeURIComponent(id),{method:'DELETE'});const d=await r.json();if(!r.ok)throw new Error(d.message||'حذف ناموفق بود');await loadAccounting();}catch(e){showToast(e.message,'error');}}
+async function deleteAccountingEntry(id){if(!confirm('سند حسابداری حذف شود؟'))return;try{const r=await apiFetch('/api/accounting/'+encodeURIComponent(id),{method:'DELETE'});const d=await r.json();if(!r.ok)throw new Error(d.message||'حذف ناموفق بود');await loadAccounting();}catch(e){showToast(e.message,'error');}}
 
 // ===== BATCHING OPERATIONS =====
 function formatBatchNumber(value){return new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(Number(value)||0);}
 async function loadBatching(){
     try{
-        const response=await fetch('/api/batching',{cache:'no-store'});
+        const response=await apiFetch('/api/batching',{cache:'no-store'});
         const data=await response.json();
         if(!response.ok)throw new Error(data.message||'دریافت اطلاعات بچینگ ناموفق بود.');
         batchingState={grades:data.grades||[],entries:data.entries||[],openingCementKg:data.openingCementKg||0,capacityCementKg:data.capacityCementKg||0,capacityConfigured:data.capacityConfigured||false,stats:data.stats||{}};
@@ -1050,7 +1052,7 @@ async function loadBatching(){
 async function loadBatchingConcreteReceipts(){
     const status=document.getElementById('batchConcreteReceiptsStatus');
     try{
-        const response=await fetch('/api/batching/concrete-receipts',{cache:'no-store'});
+        const response=await apiFetch('/api/batching/concrete-receipts',{cache:'no-store'});
         const data=await response.json();
         if(!response.ok||!data.success)throw new Error(data.message||'دریافت قبض‌های بتن ناموفق بود.');
         if(!Array.isArray(data.receipts))throw new Error('ساختار قبض‌های بتن دریافتی معتبر نیست.');
@@ -1144,7 +1146,7 @@ async function addBatchingEntry(){
     if(type==='cement-in')payload.cementKg=Number(document.getElementById('batchCementAmount').value);
     else {payload.gradeId=document.getElementById('batchGrade').value;payload.volumeM3=Number(document.getElementById('batchVolume').value);}
     try{
-        const response=await fetch(id?'/api/batching/entries/'+encodeURIComponent(id):'/api/batching/entries',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const response=await apiFetch(id?'/api/batching/entries/'+encodeURIComponent(id):'/api/batching/entries',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const data=await response.json();
         if(!response.ok)throw new Error(data.message||(id?'ویرایش':'ثبت')+' عملیات بچینگ ناموفق بود.');
         document.getElementById('batchVolume').value='';
@@ -1188,7 +1190,7 @@ async function addBatchingGrade(){
     const id=document.getElementById('batchEditingGradeId').value;
     const payload={name:document.getElementById('batchNewGrade').value.trim(),cementKgPerM3:Number(document.getElementById('batchCementRate').value)};
     try{
-        const response=await fetch(id?'/api/batching/grades/'+encodeURIComponent(id):'/api/batching/grades',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const response=await apiFetch(id?'/api/batching/grades/'+encodeURIComponent(id):'/api/batching/grades',{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const data=await response.json();
         if(!response.ok)throw new Error(data.message||(id?'ویرایش':'تعریف')+' عیار بتن ناموفق بود.');
         document.getElementById('batchNewGrade').value='';
@@ -1219,7 +1221,7 @@ function cancelBatchingGradeEdit(){
 async function saveBatchingOpeningStock(){
     const openingCementKg=Number(document.getElementById('batchOpeningCement').value);
     try{
-        const response=await fetch('/api/batching/opening-stock',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({openingCementKg})});
+        const response=await apiFetch('/api/batching/opening-stock',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({openingCementKg})});
         const data=await response.json();
         if(!response.ok)throw new Error(data.message||'ذخیره موجودی اولیه ناموفق بود.');
         if(!await loadBatching())return;
@@ -1230,7 +1232,7 @@ async function saveBatchingCapacity(){
     const capacityInput=document.getElementById('batchCapacity');
     const capacityCementKg=Number(capacityInput.value);
     try{
-        const response=await fetch('/api/batching/capacity',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({capacityCementKg})});
+        const response=await apiFetch('/api/batching/capacity',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({capacityCementKg})});
         const data=await response.json();
         if(!response.ok)throw new Error(data.message||'ذخیره ظرفیت ناموفق بود.');
         if(!await loadBatching())return;
@@ -1241,7 +1243,7 @@ async function saveBatchingCapacity(){
 async function deleteBatchingEntry(id){
     if(!confirm('این گردش بچینگ حذف شود؟ موجودی سیمان دوباره محاسبه می‌شود.'))return;
     try{
-        const response=await fetch('/api/batching/entries/'+encodeURIComponent(id),{method:'DELETE'});
+        const response=await apiFetch('/api/batching/entries/'+encodeURIComponent(id),{method:'DELETE'});
         const data=await response.json();
         if(!response.ok)throw new Error(data.message||'حذف گردش ناموفق بود.');
         if(!await loadBatching())return;
