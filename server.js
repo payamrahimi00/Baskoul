@@ -94,6 +94,14 @@ app.get('/api/batching',auth,allowRoles('admin','batching'),(req,res)=>{
   const stats=summarizeBatching(data);
   res.json({success:true,stats:{cementFillPercent:data.capacityCementKg>0?Math.min(100,Math.max(0,stats.cementStockKg/data.capacityCementKg*100)):null,concreteOutM3:stats.concreteOutM3}});
 });
+app.get('/api/batching/concrete-receipts',auth,allowRoles('batching'),(req,res)=>{
+  const receipts=readData().receipts
+    .filter(receipt=>receipt&&typeof receipt==='object'&&!Array.isArray(receipt)&&isConcreteProduct(receipt.product))
+    .map(({ticketNo,date,time,customer,product,net})=>({ticketNo,date,time,customer,product,net,volumeM3:Number(net||0)/CONCRETE_DENSITY_KG_PER_M3}))
+    .sort((first,second)=>(Number(second.ticketNo)||0)-(Number(first.ticketNo)||0));
+  res.set('Cache-Control','no-store');
+  res.json({success:true,receipts});
+});
 app.patch('/api/batching/capacity',auth,allowRoles('batching'),async(req,res)=>{
   const capacityCementKg=Number(req.body?.capacityCementKg);
   if(!Number.isFinite(capacityCementKg)||capacityCementKg<=0||capacityCementKg>1000000000)return res.status(400).json({success:false,message:'ظرفیت بونکر باید بیشتر از صفر و حداکثر یک میلیارد کیلوگرم باشد.'});

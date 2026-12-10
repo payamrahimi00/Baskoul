@@ -4,7 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صورت‌حساب آنلاین مشتری</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Tahoma,Arial,sans-serif;padding:18px}.wrap{max-width:1180px;margin:25px auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 8px 30px #0f172a12}h1{font-size:22px;margin-top:0}h2{font-size:17px;margin:25px 0 12px}.muted{color:#64748b}.status{padding:14px;background:#fff7ed;border-radius:8px;color:#9a3412}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:16px 0}.summary>div{padding:14px;border:1px solid #dbe5ed;border-radius:10px;background:#f8fafc}.summary span{display:block;color:#64748b;font-size:13px}.summary strong{display:block;margin-top:7px;font-size:17px;overflow-wrap:anywhere}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}.filters input,.filters select{min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.button{padding:9px 14px;border:0;border-radius:7px;background:#1d4ed8;color:#fff;font-weight:bold;cursor:pointer}.button.secondary{background:#475569}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:10px 9px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:14px}th{background:#f1f5f9;white-space:nowrap}.empty{text-align:center;color:#64748b;padding:20px}@media(max-width:600px){body{padding:10px}.wrap{padding:16px;margin:10px auto}h1{font-size:19px}}@media print{body{background:white;padding:0}.wrap{box-shadow:none;margin:0;max-width:none}.no-print{display:none!important}.table-wrap{overflow:visible}table{min-width:0;font-size:11px}}
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Tahoma,Arial,sans-serif;padding:18px}.wrap{max-width:1180px;margin:25px auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 8px 30px #0f172a12}h1{font-size:22px;margin-top:0}h2{font-size:17px;margin:25px 0 12px}.muted{color:#64748b}.status{padding:14px;background:#fff7ed;border-radius:8px;color:#9a3412}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:16px 0}.summary>div{padding:14px;border:1px solid #dbe5ed;border-radius:10px;background:#f8fafc}.summary span{display:block;color:#64748b;font-size:13px}.summary strong{display:block;margin-top:7px;font-size:17px;overflow-wrap:anywhere}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}.filters input,.filters select{min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}.date-control{position:relative;display:flex;min-width:0}.date-control input{flex:1;width:1px;border-radius:6px 0 0 6px;cursor:pointer}.calendar-trigger{padding:8px 10px;border:1px solid #cbd5e1;border-right:0;border-radius:0 6px 6px 0;background:#fff;color:#334155;font:inherit;cursor:pointer}.jalali-calendar{position:absolute;z-index:20;top:calc(100% + 5px);right:0;width:290px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;box-shadow:0 12px 28px #0f172a24}.jalali-calendar[hidden]{display:none}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calendar-head strong{font-size:14px}.calendar-nav{width:32px;height:30px;border:0;border-radius:6px;background:#f1f5f9;font:inherit;cursor:pointer}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.calendar-weekday{padding:5px 0;color:#64748b;font-size:11px}.calendar-day{min-height:32px;border:0;border-radius:6px;background:#fff;font:inherit;cursor:pointer}.calendar-day:hover,.calendar-day.is-selected{background:#dbeafe;color:#1d4ed8}.calendar-day.is-outside{color:#cbd5e1}.calendar-day.is-today{outline:1px solid #60a5fa}.range-error{margin:8px 0;color:#b91c1c;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.button{padding:9px 14px;border:0;border-radius:7px;background:#1d4ed8;color:#fff;font-weight:bold;cursor:pointer}.button.secondary{background:#475569}.button:disabled{opacity:.6;cursor:wait}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:10px 9px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:14px}th{background:#f1f5f9;white-space:nowrap}.empty{text-align:center;color:#64748b;padding:20px}@media(max-width:600px){body{padding:10px}.wrap{padding:16px;margin:10px auto}h1{font-size:19px}.jalali-calendar{width:min(290px,calc(100vw - 54px))}}@media print{body{background:white;padding:0}.wrap{box-shadow:none;margin:0;max-width:none}.no-print{display:none!important}.table-wrap{overflow:visible}table{min-width:0;font-size:11px}}
+.calendar-heading{display:flex;flex:1;justify-content:center;gap:4px;min-width:0}.calendar-select{min-width:0!important;padding:5px!important;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font:inherit}.calendar-select:first-child{width:105px}.calendar-select.calendar-year{width:76px}
 </style></head>
 <body><main class="wrap">
 <h1>صورت‌حساب آنلاین مشتری</h1>
@@ -12,14 +13,24 @@
 <div id="status" class="status">لطفاً منتظر بمانید.</div>
 <section id="portal" hidden>
   <div class="summary" id="receiptSummary"></div>
-  <p class="muted">مقادیر بتن به‌صورت جداگانه با فرض چگالی ۲٬۳۵۰ کیلوگرم بر مترمکعب نمایش داده می‌شوند؛ سایر کالاها بر حسب کیلوگرم هستند.</p>
+  <p class="muted">در گزارش بازه‌ای، بتن بر حسب مترمکعب و سایر کالاها بر حسب تن محاسبه می‌شوند؛ ریز قبض بتن، وزن خالص (کیلوگرم) و حجم (مترمکعب) را با فرض چگالی ۲٬۳۵۰ نشان می‌دهد.</p>
   <h2>قبض‌ها و گردش وزنی</h2>
-  <div class="filters no-print">
+  <div class="filters no-print" id="statementFilters">
     <select id="productFilter" aria-label="فیلتر نوع کالا"><option value="all">همه کالاها</option></select>
-    <input id="fromDate" type="text" placeholder="از تاریخ" aria-label="از تاریخ">
-    <input id="toDate" type="text" placeholder="تا تاریخ" aria-label="تا تاریخ">
+    <div class="date-control" data-date-control>
+      <input id="fromDate" type="text" placeholder="از تاریخ" aria-label="از تاریخ" readonly>
+      <button class="calendar-trigger" type="button" data-calendar-open aria-label="انتخاب تاریخ شروع">تقویم</button>
+      <div class="jalali-calendar" hidden></div>
+    </div>
+    <div class="date-control" data-date-control>
+      <input id="toDate" type="text" placeholder="تا تاریخ" aria-label="تا تاریخ" readonly>
+      <button class="calendar-trigger" type="button" data-calendar-open aria-label="انتخاب تاریخ پایان">تقویم</button>
+      <div class="jalali-calendar" hidden></div>
+    </div>
     <input id="search" type="search" placeholder="جست‌وجو در شماره، کالا، پلاک...">
+    <button class="button secondary" id="clearDateRange" type="button">پاک‌کردن بازه</button>
   </div>
+  <p id="dateRangeError" class="range-error" role="alert" hidden>تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.</p>
   <div class="actions no-print"><button class="button" type="button" onclick="downloadStatement(this)">دانلود صورت‌حساب اکسل (.xlsx)</button><button class="button secondary" type="button" onclick="window.print()">چاپ صورت‌حساب</button></div>
   <p id="receiptCount" class="muted"></p>
   <div class="table-wrap"><table><thead><tr><th>نوع کالا</th><th>تعداد قبض</th><th>مقدار کل</th><th>واحد</th></tr></thead><tbody id="productSummaryRows"></tbody></table></div>
@@ -36,32 +47,82 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const number=v=>new Intl.NumberFormat('fa-IR').format(Number(v)||0);
 const isConcrete=product=>/بتن/.test(String(product||''));
 const receiptValue=receipt=>isConcrete(receipt.product)?Number(receipt.net||0)/2350:Number(receipt.net||0);
-const receiptUnit=product=>isConcrete(product)?'m³':'kg';
+const receiptSummaryValue=receipt=>isConcrete(receipt.product)?Number(receipt.net||0)/2350:Number(receipt.net||0)/1000;
+const receiptSummaryUnit=product=>isConcrete(product)?'m³':'تن';
+const receiptDisplayAmount=receipt=>isConcrete(receipt.product)?`${number(receipt.net)} kg (${number(receiptValue(receipt))} m³)`: `${number(receipt.net)} kg`;
 let statement={receipts:[],transactions:[]};
-function normalizedDate(value){return String(value||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g,'');}
+const jalaliNumberFormatter=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
+const jalaliDateFormatter=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'});
+const jalaliMonthNameFormatter=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long'});
+function latinDigits(value){return String(value||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));}
+function jalaliParts(date){const parts=Object.fromEntries(jalaliNumberFormatter.formatToParts(date).filter(part=>part.type!=='literal').map(part=>[part.type,Number(part.value)]));return {year:parts.year,month:parts.month,day:parts.day};}
+function formatJalaliDate(date){return jalaliDateFormatter.format(date);}
+function normalizedDate(value){const match=latinDigits(value).match(/^\s*(\d{3,4})\D+(\d{1,2})\D+(\d{1,2})/);return match?`${match[1].padStart(4,'0')}${match[2].padStart(2,'0')}${match[3].padStart(2,'0')}`:'';}
+function jalaliMonthStart(year,month){const approximate=new Date(year+621,month+1,1);for(let offset=-10;offset<55;offset++){const candidate=new Date(approximate.getFullYear(),approximate.getMonth(),approximate.getDate()+offset),parts=jalaliParts(candidate);if(parts.year===year&&parts.month===month&&parts.day===1)return candidate;}throw new Error(`Could not locate Jalali month ${year}/${month}.`);}
+function shiftJalaliMonth(year,month,amount){const value=year*12+month-1+amount;return {year:Math.floor(value/12),month:value%12+1};}
+function jalaliCalendarYears(){
+  const currentYear=jalaliParts(new Date()).year,receiptYears=statement.receipts.map(receipt=>Number(normalizedDate(receipt.date).slice(0,4))).filter(year=>Number.isInteger(year)&&year>0),minimum=Math.min(currentYear-10,...receiptYears),maximum=Math.max(currentYear+2,...receiptYears);
+  if(maximum-minimum>100)return [...new Set([currentYear,...receiptYears])].sort((a,b)=>a-b);
+  return Array.from({length:maximum-minimum+1},(_,index)=>minimum+index);
+}
+function renderJalaliCalendar(control){
+  const year=Number(control.dataset.calendarYear),month=Number(control.dataset.calendarMonth),calendar=control.querySelector('.jalali-calendar'),input=control.querySelector('input');
+  const firstDay=jalaliMonthStart(year,month),offset=(firstDay.getDay()+1)%7,start=new Date(firstDay.getFullYear(),firstDay.getMonth(),firstDay.getDate()-offset),today=normalizedDate(formatJalaliDate(new Date())),selected=normalizedDate(input.value);
+  const weekdays=['ش','ی','د','س','چ','پ','ج'];
+  let days='';
+  for(let index=0;index<42;index++){const date=new Date(start.getFullYear(),start.getMonth(),start.getDate()+index),parts=jalaliParts(date),value=formatJalaliDate(date),key=normalizedDate(value),classes=['calendar-day'];if(parts.month!==month||parts.year!==year)classes.push('is-outside');if(key===today)classes.push('is-today');if(key===selected)classes.push('is-selected');days+=`<button class="${classes.join(' ')}" type="button" data-jalali-date="${value}" aria-label="${value}">${new Intl.NumberFormat('fa-IR').format(parts.day)}</button>`;}
+  const monthOptions=Array.from({length:12},(_,index)=>{const value=index+1,name=jalaliMonthNameFormatter.format(jalaliMonthStart(year,value));return `<option value="${value}"${value===month?' selected':''}>${name}</option>`;}).join(''),yearOptions=jalaliCalendarYears().map(value=>`<option value="${value}"${value===year?' selected':''}>${new Intl.NumberFormat('fa-IR').format(value)}</option>`).join('');
+  calendar.innerHTML=`<div class="calendar-head"><button class="calendar-nav" type="button" data-calendar-nav="-1" aria-label="ماه قبل">‹</button><div class="calendar-heading"><select class="calendar-select" data-calendar-month aria-label="انتخاب ماه">${monthOptions}</select><select class="calendar-select calendar-year" data-calendar-year aria-label="انتخاب سال">${yearOptions}</select></div><button class="calendar-nav" type="button" data-calendar-nav="1" aria-label="ماه بعد">›</button></div><div class="calendar-grid">${weekdays.map(day=>`<span class="calendar-weekday">${day}</span>`).join('')}${days}</div>`;
+  calendar.hidden=false;
+}
+function openJalaliCalendar(control){
+  document.querySelectorAll('.jalali-calendar').forEach(calendar=>calendar.hidden=true);
+  const current=control.querySelector('input').value,parts=current?latinDigits(current).split(/\D+/).filter(Boolean).map(Number):jalaliParts(new Date());
+  control.dataset.calendarYear=current?parts[0]:parts.year;control.dataset.calendarMonth=current?parts[1]:parts.month;renderJalaliCalendar(control);
+}
 function renderPortal(){
   const receipts=statement.receipts,transactions=statement.transactions;
+  const from=normalizedDate(document.getElementById('fromDate').value),to=normalizedDate(document.getElementById('toDate').value),rangeValid=!(from&&to&&from>to);
+  const rangeError=document.getElementById('dateRangeError');rangeError.hidden=rangeValid;
+  const periodReceipts=rangeValid?receipts.filter(item=>{const date=normalizedDate(item.date);return(!from||date>=from)&&(!to||date<=to);}):[];
   const moneyIn=transactions.filter(x=>x.type==='inbound').reduce((sum,x)=>sum+(Number(x.amount)||0),0),moneyOut=transactions.filter(x=>x.type==='outbound').reduce((sum,x)=>sum+(Number(x.amount)||0),0);
-  const concreteVolume=receipts.filter(x=>isConcrete(x.product)).reduce((sum,x)=>sum+receiptValue(x),0),otherGoodsKg=receipts.filter(x=>!isConcrete(x.product)).reduce((sum,x)=>sum+receiptValue(x),0);
-  document.getElementById('receiptSummary').innerHTML=`<div><span>تعداد کل قبض‌ها</span><strong>${number(receipts.length)}</strong></div><div><span>حجم کل بتن</span><strong>${number(concreteVolume)} m³</strong></div><div><span>وزن سایر کالاها</span><strong>${number(otherGoodsKg)} kg</strong></div>`;
+  const concreteVolume=periodReceipts.filter(x=>isConcrete(x.product)).reduce((sum,x)=>sum+receiptValue(x),0),otherGoodsTonnes=periodReceipts.filter(x=>!isConcrete(x.product)).reduce((sum,x)=>sum+receiptSummaryValue(x),0);
+  document.getElementById('receiptSummary').innerHTML=`<div><span>تعداد قبض‌ها در بازه</span><strong>${number(periodReceipts.length)}</strong></div><div><span>حجم بتن در بازه</span><strong>${number(concreteVolume)} m³</strong></div><div><span>وزن سایر کالاها در بازه</span><strong>${number(otherGoodsTonnes)} تن</strong></div>`;
   document.getElementById('accountingSummary').innerHTML=`<div><span>تعداد اسناد مالی</span><strong>${number(transactions.length)}</strong></div><div><span>ورودی مالی</span><strong>${number(moneyIn)} ریال</strong></div><div><span>خروجی مالی</span><strong>${number(moneyOut)} ریال</strong></div><div><span>مانده ثبت‌شده</span><strong>${number(moneyIn-moneyOut)} ریال</strong></div>`;
   const products=[...new Set(receipts.map(item=>item.product||'بدون کالا'))],productFilter=document.getElementById('productFilter');
   const previousProduct=productFilter.value;
   productFilter.innerHTML='<option value="all">همه کالاها</option>'+products.map(product=>`<option value="${esc(product)}">${esc(product)}</option>`).join('');
   productFilter.value=products.includes(previousProduct)?previousProduct:'all';
-  const query=document.getElementById('search').value.trim().toLocaleLowerCase(),from=normalizedDate(document.getElementById('fromDate').value),to=normalizedDate(document.getElementById('toDate').value);
-  const filtered=receipts.filter(item=>{if(productFilter.value!=='all'&&(item.product||'بدون کالا')!==productFilter.value)return false;const date=normalizedDate(item.date);if(from&&date<from)return false;if(to&&date>to)return false;if(query&&!`${item.ticketNo} ${item.product} ${item.plate} ${item.driver} ${item.destination} ${item.date}`.toLocaleLowerCase().includes(query))return false;return true;});
-  document.getElementById('receiptCount').textContent=`نمایش ${number(filtered.length)} از ${number(receipts.length)} قبض`;
+  const query=document.getElementById('search').value.trim().toLocaleLowerCase();
+  const filtered=periodReceipts.filter(item=>{if(productFilter.value!=='all'&&(item.product||'بدون کالا')!==productFilter.value)return false;if(query&&!`${item.ticketNo} ${item.product} ${item.plate} ${item.driver} ${item.destination} ${item.date}`.toLocaleLowerCase().includes(query))return false;return true;});
+  document.getElementById('receiptCount').textContent=`نمایش ${number(filtered.length)} قبض از ${number(periodReceipts.length)} قبض بازه`;
   const grouped=new Map();
-  receipts.forEach(receipt=>{const product=receipt.product||'بدون کالا';if(!grouped.has(product))grouped.set(product,{count:0,total:0});const row=grouped.get(product);row.count++;row.total+=receiptValue(receipt);});
-  document.getElementById('productSummaryRows').innerHTML=[...grouped.entries()].map(([product,row])=>`<tr><td>${esc(product)}</td><td>${number(row.count)}</td><td>${number(row.total)}</td><td>${receiptUnit(product)}</td></tr>`).join('')||'<tr><td class="empty" colspan="4">قبضی ثبت نشده است.</td></tr>';
-  document.getElementById('receiptRows').innerHTML=filtered.map(x=>`<tr><td>${esc(x.ticketNo)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${esc(x.product)}</td><td>${esc(x.plate)}</td><td>${esc(x.driver)}</td><td>${number(receiptValue(x))} ${receiptUnit(x.product)}</td><td>${esc(x.destination)}</td></tr>`).join('')||'<tr><td class="empty" colspan="8">قبضی با این فیلترها پیدا نشد.</td></tr>';
+  periodReceipts.filter(receipt=>productFilter.value==='all'||(receipt.product||'بدون کالا')===productFilter.value).forEach(receipt=>{const product=receipt.product||'بدون کالا';if(!grouped.has(product))grouped.set(product,{count:0,total:0});const row=grouped.get(product);row.count++;row.total+=receiptSummaryValue(receipt);});
+  document.getElementById('productSummaryRows').innerHTML=[...grouped.entries()].map(([product,row])=>`<tr><td>${esc(product)}</td><td>${number(row.count)}</td><td>${number(row.total)}</td><td>${receiptSummaryUnit(product)}</td></tr>`).join('')||'<tr><td class="empty" colspan="4">در بازه انتخابی قبضی ثبت نشده است.</td></tr>';
+  document.getElementById('receiptRows').innerHTML=filtered.map(x=>`<tr><td>${esc(x.ticketNo)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${esc(x.product)}</td><td>${esc(x.plate)}</td><td>${esc(x.driver)}</td><td>${receiptDisplayAmount(x)}</td><td>${esc(x.destination)}</td></tr>`).join('')||'<tr><td class="empty" colspan="8">قبضی با این فیلترها پیدا نشد.</td></tr>';
   document.getElementById('accountingRows').innerHTML=transactions.map(x=>`<tr><td>${esc(x.date)}</td><td>${x.type==='outbound'?'خروجی':'ورودی'}</td><td>${esc(x.title)}</td><td>${number(x.amount)}</td><td>${esc(x.description)}</td></tr>`).join('')||'<tr><td class="empty" colspan="5">سند مالی ثبت‌شده‌ای برای این مشتری وجود ندارد.</td></tr>';
 }
 async function downloadStatement(button){
   button.disabled=true;
   try{const response=await fetch('/api/public-receipts/'+encodeURIComponent(token)+'/export',{cache:'no-store'});if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.message||'دانلود صورت‌حساب ناموفق بود.');}const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download='customer_statement.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){document.getElementById('status').hidden=false;document.getElementById('status').textContent=error.message;}finally{button.disabled=false;}
 }
+document.getElementById('statementFilters').addEventListener('click',event=>{
+  const button=event.target.closest('button'),control=event.target.closest('[data-date-control]');
+  if(control&&event.target.matches('input[readonly]')){openJalaliCalendar(control);return;}
+  if(!button)return;
+  if(button.hasAttribute('data-calendar-open')&&control){openJalaliCalendar(control);return;}
+  if(button.dataset.calendarNav&&control){const next=shiftJalaliMonth(Number(control.dataset.calendarYear),Number(control.dataset.calendarMonth),Number(button.dataset.calendarNav));control.dataset.calendarYear=next.year;control.dataset.calendarMonth=next.month;renderJalaliCalendar(control);return;}
+  if(button.dataset.jalaliDate&&control){control.querySelector('input').value=button.dataset.jalaliDate;control.querySelector('.jalali-calendar').hidden=true;renderPortal();return;}
+  if(button.id==='clearDateRange'){document.getElementById('fromDate').value='';document.getElementById('toDate').value='';renderPortal();}
+});
+document.getElementById('statementFilters').addEventListener('change',event=>{
+  const control=event.target.closest('[data-date-control]');if(!control)return;
+  if(event.target.matches('[data-calendar-month]'))control.dataset.calendarMonth=event.target.value;
+  else if(event.target.matches('[data-calendar-year]'))control.dataset.calendarYear=event.target.value;
+  else return;
+  renderJalaliCalendar(control);
+});
+document.addEventListener('click',event=>{if(!event.target.closest('[data-date-control]'))document.querySelectorAll('.jalali-calendar').forEach(calendar=>calendar.hidden=true);});
 ['fromDate','toDate','search'].forEach(id=>document.getElementById(id).addEventListener('input',renderPortal));
 document.getElementById('productFilter').addEventListener('change',renderPortal);
 (async()=>{try{const response=await fetch('/api/public-receipts/'+encodeURIComponent(token),{cache:'no-store'}),data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||'دریافت اطلاعات ناموفق بود.');statement={receipts:data.receipts||[],transactions:data.transactions||[]};document.getElementById('customer').textContent='صاحب کالا: '+data.customer;document.getElementById('status').hidden=true;document.getElementById('portal').hidden=false;renderPortal();}catch(error){document.getElementById('status').textContent=error.message;}})();

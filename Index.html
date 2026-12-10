@@ -409,6 +409,14 @@
                         <h3>گردش‌های اخیر بچینگ <button class="btn btn-outline btn-sm no-print" type="button" onclick="downloadExcel('batching')">خروجی اکسل (.xlsx)</button><button class="btn btn-outline btn-sm no-print" type="button" onclick="downloadSectionBackup('batching')">بکاپ JSON</button></h3>
                         <div class="table-scroll"><table class="data-table"><thead id="batchEntriesHead"></thead><tbody id="batchEntries"></tbody></table></div>
                     </section>
+                    <section class="batching-panel batch-operator-only batching-receipts" id="batchConcreteReceiptsPanel" hidden>
+                        <h3>قبض‌های بتن خروجی <button class="btn btn-outline btn-sm" type="button" onclick="loadBatchingConcreteReceipts()">به‌روزرسانی</button></h3>
+                        <p id="batchConcreteReceiptsStatus" class="batching-note" hidden></p>
+                        <div class="table-scroll"><table class="data-table">
+                            <thead><tr><th>شماره قبض</th><th>تاریخ</th><th>ساعت</th><th>مشتری</th><th>کالا</th><th>وزن خالص</th><th>حجم</th></tr></thead>
+                            <tbody id="batchConcreteReceipts"><tr><td class="table-empty" colspan="7">در حال دریافت قبض‌ها...</td></tr></tbody>
+                        </table></div>
+                    </section>
                 </div>
             </div>
 
@@ -422,8 +430,8 @@
                     <input type="text" id="searchInput" placeholder="شماره، راننده، پلاک..." oninput="searchReceipts()">
                 </div>
                 <div class="form-group">
-                    <label for="receiptProductFilter">تفکیک قبض‌ها بر اساس کالا:</label>
-                    <select id="receiptProductFilter" onchange="searchReceipts()"><option value="all">همه کالاها</option></select>
+                    <label>تفکیک قبض‌ها بر اساس کالا:</label>
+                    <div class="receipt-product-filters" id="receiptProductFilters" role="group" aria-label="فیلتر قبض‌ها بر اساس کالا"></div>
                 </div>
 
                 <div class="form-group">
@@ -438,7 +446,7 @@
                     <div class="empty-state">بارگذاری...</div>
                 </div>
                 <div style="margin-top: 8px; font-size: 0.8rem; color: #64748b;">
-                    تعداد کل: <span id="totalCount">0</span>
+                    تعداد قبض‌های نمایش‌داده‌شده: <span id="totalCount">0</span>
                 </div>
             </div>
 

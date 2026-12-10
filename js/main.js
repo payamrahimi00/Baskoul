@@ -20,19 +20,27 @@ let currentPaperSize = 'a4';
 let accountingEntries = [];
 let systemUsers = [];
 let batchingState = { grades: [], entries: [], openingCementKg: 0, capacityCementKg: 0, capacityConfigured: false, stats: {} };
+let batchingConcreteReceipts = [];
 let workbookData = {};
 let activeWorkbookDataset = '';
 let workbookDirty = false;
 const CONCRETE_DENSITY_KG_PER_M3 = 2350;
 const isConcreteProduct = product => /بتن/.test(String(product || ''));
 const receiptDisplayAmount = receipt => isConcreteProduct(receipt.product)
-    ? `${(Number(receipt.net || 0) / CONCRETE_DENSITY_KG_PER_M3).toLocaleString('fa-IR', { maximumFractionDigits: 3 })} m³`
+    ? `${Number(receipt.net || 0).toLocaleString('fa-IR')} kg (${(Number(receipt.net || 0) / CONCRETE_DENSITY_KG_PER_M3).toLocaleString('fa-IR', { maximumFractionDigits: 3 })} m³)`
     : `${Number(receipt.net || 0).toLocaleString('fa-IR')} kg`;
+let activeReceiptProductFilter = 'all';
 
 // ===== AUTHENTICATION & INITIALIZATION =====
 let currentUser = null;
 document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('loginForm').addEventListener('submit', loginUser);
+    document.getElementById('receiptProductFilters')?.addEventListener('click', event => {
+        const button = event.target.closest('button[data-receipt-product]');
+        if (!button) return;
+        activeReceiptProductFilter = button.dataset.receiptProduct;
+        searchReceipts();
+    });
     const ticketPreviewDialog = document.getElementById('ticketPreviewDialog');
     ticketPreviewDialog.addEventListener('click', event => {
         if (event.target === ticketPreviewDialog) closeTicketPreview();
@@ -222,6 +230,16 @@ function removeLogo() {
 }
 
 // ===== MASTER DATA MANAGEMENT =====
+function getReceiptProducts() {
+    const products = Array.isArray(db.products) ? db.products : [];
+    const receipts = Array.isArray(db.receipts) ? db.receipts : [];
+    return [...new Set([
+        ...products.map(product => String(product || '').trim()).filter(Boolean),
+        ...receipts.filter(receipt => receipt && typeof receipt === 'object' && !Array.isArray(receipt))
+            .map(receipt => String(receipt.product || '').trim() || 'بدون کالا')
+    ])];
+}
+
 function renderDropdowns() {
     const customerSelect = document.getElementById('customerSelect');
     const productSelect = document.getElementById('productSelect');
@@ -234,14 +252,6 @@ function renderDropdowns() {
     }
     const shareSelect = document.getElementById('shareCustomer');
     if (shareSelect) shareSelect.innerHTML = db.customers.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-    const receiptProductFilter = document.getElementById('receiptProductFilter');
-    if (receiptProductFilter) {
-        const selected = receiptProductFilter.value || 'all';
-        const products = [...new Set([...db.products, ...db.receipts.map(receipt => receipt.product).filter(Boolean)])];
-        receiptProductFilter.innerHTML = '<option value="all">همه کالاها</option>' + products.map(product => `<option value="${escapeHtml(product)}">${escapeHtml(product)}</option>`).join('');
-        receiptProductFilter.value = products.includes(selected) ? selected : 'all';
-    }
-
 }
 
 function addCustomer() {
@@ -280,6 +290,7 @@ function addProduct() {
     db.products.push(val);
     saveData(DB_KEYS.PRODUCTS, db.products);
     renderDropdowns();
+    renderReceiptsList(db.receipts);
     input.value = '';
     showToast('کالای جدید اضافه شد.');
 }
@@ -505,43 +516,66 @@ function resetForm() {
 
 // ===== SEARCH & LISTING =====
 function searchReceipts() {
-    const query = document.getElementById('searchInput').value.trim().toLowerCase();
-    const productFilter = document.getElementById('receiptProductFilter')?.value || 'all';
-    const filtered = db.receipts.filter(r =>
-        (productFilter === 'all' || r.product === productFilter) &&
-        (
-        r.ticketNo.toString().includes(query) ||
-        (r.driver && r.driver.toLowerCase().includes(query)) ||
-        (r.plate && r.plate.toLowerCase().includes(query)) ||
-        (r.customer && r.customer.toLowerCase().includes(query)) ||
-        (r.product && r.product.toLowerCase().includes(query))
-        )
-    );
+    const query = String(document.getElementById('searchInput')?.value || '').trim().toLocaleLowerCase();
+    const receipts = Array.isArray(db.receipts) ? db.receipts : [];
+    const filtered = receipts.filter(receipt => {
+        if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) return false;
+        const product = String(receipt.product || '').trim() || 'بدون کالا';
+        if (activeReceiptProductFilter !== 'all' && product !== activeReceiptProductFilter) return false;
+        const searchable = [receipt.ticketNo, receipt.date, receipt.time, receipt.driver, receipt.plate, receipt.customer, product, receipt.destination]
+            .map(value => String(value ?? '').toLocaleLowerCase())
+            .join(' ');
+        return !query || searchable.includes(query);
+    });
     renderReceiptsList(filtered);
 }
 
 function renderReceiptsList(list) {
     const container = document.getElementById('receiptsList');
+    const productFilters = document.getElementById('receiptProductFilters');
     const totalCountEl = document.getElementById('totalCount');
-    if (totalCountEl) totalCountEl.textContent = list.length;
+    const receipts = Array.isArray(list) ? list.filter(receipt => receipt && typeof receipt === 'object' && !Array.isArray(receipt)) : [];
+    if (totalCountEl) totalCountEl.textContent = receipts.length.toLocaleString('fa-IR');
 
     if (!container) return;
 
-    if (list.length === 0) {
+    const allReceipts = Array.isArray(db.receipts) ? db.receipts.filter(receipt => receipt && typeof receipt === 'object' && !Array.isArray(receipt)) : [];
+    const productCounts = new Map();
+    allReceipts.forEach(receipt => {
+        const product = String(receipt.product || '').trim() || 'بدون کالا';
+        productCounts.set(product, (productCounts.get(product) || 0) + 1);
+    });
+    const products = getReceiptProducts();
+    if (productCounts.has('بدون کالا') && !products.includes('بدون کالا')) products.push('بدون کالا');
+    if (activeReceiptProductFilter !== 'all' && !products.includes(activeReceiptProductFilter)) activeReceiptProductFilter = 'all';
+    if (productFilters) {
+        const buttons = [
+            `<button class="receipt-product-chip${activeReceiptProductFilter === 'all' ? ' is-active' : ''}" type="button" data-receipt-product="all" aria-pressed="${activeReceiptProductFilter === 'all'}">همه قبض‌ها <small>${allReceipts.length.toLocaleString('fa-IR')}</small></button>`,
+            ...products.map(product => `<button class="receipt-product-chip${activeReceiptProductFilter === product ? ' is-active' : ''}" type="button" data-receipt-product="${escapeHtml(product)}" aria-pressed="${activeReceiptProductFilter === product}">${escapeHtml(product)} <small>${(productCounts.get(product) || 0).toLocaleString('fa-IR')}</small></button>`)
+        ];
+        productFilters.innerHTML = buttons.join('');
+    }
+
+    const grouped = new Map();
+    receipts.forEach(receipt => {
+        const product = String(receipt.product || '').trim() || 'بدون کالا';
+        if (!grouped.has(product)) grouped.set(product, []);
+        grouped.get(product).push(receipt);
+    });
+
+    if (receipts.length === 0) {
         container.innerHTML = '<div class="empty-state">هیچ قبضی یافت نشد.</div>';
         return;
     }
 
-    const grouped = new Map();
-    list.forEach(receipt => {
-        const product = receipt.product || 'بدون کالا';
-        if (!grouped.has(product)) grouped.set(product, []);
-        grouped.get(product).push(receipt);
-    });
-    container.innerHTML = [...grouped.entries()].map(([product, receipts]) => `
-        <section class="receipt-product-group">
-            <h3>${escapeHtml(product)} <small>(${receipts.length.toLocaleString('fa-IR')} قبض)</small></h3>
-            ${receipts.map(r => {
+    const productOrder = getReceiptProducts();
+    container.innerHTML = [...grouped.entries()]
+        .sort(([first], [second]) => productOrder.indexOf(first) - productOrder.indexOf(second))
+        .map(([product, productReceipts]) => `
+        <details class="receipt-product-group"${activeReceiptProductFilter === product ? ' open' : ''}>
+            <summary>${escapeHtml(product)} <small>${productReceipts.length.toLocaleString('fa-IR')} قبض</small></summary>
+            <div class="receipt-product-items">
+            ${productReceipts.map(r => {
                 return `<div class="db-item" onclick="loadReceiptToPreview(${Number(r.ticketNo)})">
                     <div><strong>قبض #${escapeHtml(r.ticketNo)}</strong> - ${escapeHtml(r.driver || 'بدون نام')} (${escapeHtml(r.plate || '---')})<br>
                     <small style="color:#64748b;">خالص: ${receiptDisplayAmount(r)}</small></div>
@@ -552,7 +586,8 @@ function renderReceiptsList(list) {
                     </div>
                 </div>`;
             }).join('')}
-        </section>
+            </div>
+        </details>
     `).join('');
 }
 
@@ -663,7 +698,7 @@ function renderTicketCard(data) {
                     <tr>
                         <td>${Number(data.gross).toLocaleString()} kg</td>
                         <td>${Number(data.tare).toLocaleString()} kg</td>
-                        <td><strong>${isConcreteProduct(data.product) ? `${(Number(data.net) / CONCRETE_DENSITY_KG_PER_M3).toLocaleString('fa-IR', { maximumFractionDigits: 3 })} m³` : `${Number(data.net).toLocaleString()} kg`}</strong></td>
+                        <td><strong>${receiptDisplayAmount(data)}</strong></td>
                     </tr>
                 </tbody>
             </table>
@@ -931,7 +966,7 @@ async function saveWorkbookDataset(){
         const result=await response.json();
         if(!response.ok)throw new Error(result.message||'ذخیره جدول ناموفق بود.');
         if(dataset==='transactions'){workbookData.transactions=rows;db.transactions=rows;await loadAccounting();}
-        else {workbookData[dataset]=rows;db[dataset]=rows;if(dataset==='customers'||dataset==='products')renderDropdowns();if(dataset==='vehicles')renderVehicleDatalists();if(dataset==='receipts'){renderReceiptsList(db.receipts);updateDatabaseStats();}}
+        else {workbookData[dataset]=rows;db[dataset]=rows;if(dataset==='customers'||dataset==='products')renderDropdowns();if(dataset==='products'||dataset==='receipts')renderReceiptsList(db.receipts);if(dataset==='vehicles')renderVehicleDatalists();if(dataset==='receipts')updateDatabaseStats();}
         workbookDirty=false;
         renderWorkbook(dataset);
         document.getElementById('workbookStatus').textContent=`جدول ${workbookSchemas[dataset].label} ذخیره شد. (${rows.length} ردیف)`;
@@ -1008,12 +1043,36 @@ async function loadBatching(){
         if(dateInput&&!dateInput.value)dateInput.value=getTodayJalali();
         renderBatching();
         updateBatchingEntryFields();
+        if(currentUser?.role==='batching')await loadBatchingConcreteReceipts();
         return true;
     }catch(error){showToast(error.message,'error');return false;}
+}
+async function loadBatchingConcreteReceipts(){
+    const status=document.getElementById('batchConcreteReceiptsStatus');
+    try{
+        const response=await fetch('/api/batching/concrete-receipts',{cache:'no-store'});
+        const data=await response.json();
+        if(!response.ok||!data.success)throw new Error(data.message||'دریافت قبض‌های بتن ناموفق بود.');
+        if(!Array.isArray(data.receipts))throw new Error('ساختار قبض‌های بتن دریافتی معتبر نیست.');
+        batchingConcreteReceipts=data.receipts;
+        if(status)status.hidden=true;
+        renderBatchingConcreteReceipts();
+        return true;
+    }catch(error){
+        if(status){status.textContent=error.message;status.hidden=false;}
+        showToast(error.message,'error');
+        return false;
+    }
+}
+function renderBatchingConcreteReceipts(){
+    const body=document.getElementById('batchConcreteReceipts');
+    if(!body)return;
+    body.innerHTML=batchingConcreteReceipts.map(receipt=>`<tr><td>${escapeHtml(receipt.ticketNo)}</td><td>${escapeHtml(receipt.date||'—')}</td><td>${escapeHtml(receipt.time||'—')}</td><td>${escapeHtml(receipt.customer||'—')}</td><td>${escapeHtml(receipt.product||'—')}</td><td>${formatBatchNumber(receipt.net)} kg</td><td>${formatBatchNumber(receipt.volumeM3)} m³</td></tr>`).join('')||'<tr><td class="table-empty" colspan="7">قبض بتن خروجی ثبت نشده است.</td></tr>';
 }
 function renderBatching(){
     const stats=batchingState.stats||{};
     const isAdmin=currentUser?.role==='admin';
+    const isBatching=currentUser?.role==='batching';
     const fillPercent=isAdmin?stats.cementFillPercent:(batchingState.capacityCementKg>0?Math.min(100,Math.max(0,Number(stats.cementStockKg||0)/batchingState.capacityCementKg*100)):null);
     const values={
         batchCementReceived:`${formatBatchNumber(stats.cementReceivedKg)} kg`,
@@ -1044,6 +1103,8 @@ function renderBatching(){
     document.querySelectorAll('.batch-operator-config').forEach(element=>element.hidden=isAdmin);
     document.querySelectorAll('.batch-admin-config').forEach(element=>element.hidden=!isAdmin);
     document.querySelectorAll('.batch-operator-only').forEach(element=>element.hidden=isAdmin);
+    const concreteReceiptsPanel=document.getElementById('batchConcreteReceiptsPanel');
+    if(concreteReceiptsPanel)concreteReceiptsPanel.hidden=!isBatching;
     const batchType=document.getElementById('batchType');
     if(isAdmin)batchType.innerHTML='<option value="concrete-out">تولید بتن / خروجی</option><option value="cement-in">ورودی سیمان به بونکر</option>';
 

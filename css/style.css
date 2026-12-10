@@ -1047,6 +1047,36 @@ input[readonly] {
     border-radius: 10px;
 }
 
+.receipt-product-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 8px 0;
+}
+
+.receipt-product-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    border: 1px solid #d8e4ed;
+    border-radius: 999px;
+    background: #f8fbfc;
+    color: #24485b;
+    font-size: .8rem;
+    cursor: pointer;
+}
+
+.receipt-product-chip:hover,
+.receipt-product-chip.is-active {
+    border-color: #3b82a0;
+    background: #e8f4f7;
+}
+
+.receipt-product-chip small {
+    color: #64748b;
+}
+
 .db-item {
     min-width: 0;
     gap: 8px;
@@ -1058,22 +1088,44 @@ input[readonly] {
 }
 
 .receipt-product-group {
-    margin-bottom: 12px;
-    padding: 10px;
+    margin-bottom: 8px;
     border: 1px solid #dce7ed;
     border-radius: 10px;
     background: #f8fbfc;
 }
 
-.receipt-product-group h3 {
-    margin: 0 0 8px;
+.receipt-product-group > summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px;
     color: #24485b;
     font-size: .9rem;
+    cursor: pointer;
+    list-style: none;
 }
 
-.receipt-product-group h3 small {
+.receipt-product-group > summary::-webkit-details-marker {
+    display: none;
+}
+
+.receipt-product-group > summary::before {
+    content: '+';
+    margin-left: 4px;
+    font-weight: bold;
+}
+
+.receipt-product-group[open] > summary::before {
+    content: '−';
+}
+
+.receipt-product-group > summary small {
     color: #64748b;
     font-weight: normal;
+}
+
+.receipt-product-items {
+    padding: 0 8px 8px;
 }
 
 .account-bar {
@@ -1527,6 +1579,10 @@ input[readonly] {
     border: 1px solid #dfe9ef;
     border-radius: 14px;
     background: linear-gradient(145deg, #fff, #f8fbfd);
+}
+
+.batching-receipts {
+    grid-column: 1 / -1;
 }
 
 .batching-panel h3 {
