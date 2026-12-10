@@ -43,7 +43,7 @@
 </main>
 <script src="./js/api.js"></script>
 <script>
-const apiFetch=(url,options)=>window.BaskoulAPI.fetch(url,options);
+const apiFetch=window.apiFetch;
 const token=location.pathname.split('/').filter(Boolean).pop();
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=v=>new Intl.NumberFormat('fa-IR').format(Number(v)||0);

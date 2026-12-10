@@ -1,5 +1,5 @@
 // ===== STATE MANAGEMENT =====
-const apiFetch = (url, options) => window.BaskoulAPI.fetch(url, options);
+const apiFetch = window.apiFetch;
 const DB_KEYS = {
     CUSTOMERS: 'weighbridge_customers',
     PRODUCTS: 'weighbridge_products',
