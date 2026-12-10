@@ -84,7 +84,7 @@ app.use((req,res,next)=>{
     req.url=req.url.slice(APP_BASE_PATH.length);
     return next();
   }
-  if(!APP_BASE_PATH&&requestPath!=='/api'&&!requestPath.startsWith('/api/')){
+  if(requestPath!=='/api'&&!requestPath.startsWith('/api/')){
     const apiIndex=req.url.indexOf('/api/');
     if(apiIndex>0)req.url=req.url.slice(apiIndex);
   }
