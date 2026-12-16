@@ -1,0 +1,115 @@
+{
+  "openingCementKg": 125000,
+  "capacityCementKg": 206000,
+  "grades": [
+    {
+      "id": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "name": "۳۶۰",
+      "cementKgPerM3": 310,
+      "active": true,
+      "createdAt": "2026-12-10T17:45:26.441Z",
+      "updatedAt": "2026-12-12T09:04:54.987Z"
+    },
+    {
+      "id": "bd00352a-bf6f-47a4-9eab-c7ba52392dbb",
+      "name": "300",
+      "cementKgPerM3": 300,
+      "active": true,
+      "createdAt": "2026-12-10T17:46:48.703Z"
+    },
+    {
+      "id": "ecb518da-1066-4624-840f-d57eb964a994",
+      "name": "350",
+      "cementKgPerM3": 330,
+      "active": true,
+      "createdAt": "2026-12-11T06:48:51.615Z",
+      "updatedAt": "2026-12-12T09:05:41.094Z"
+    }
+  ],
+  "entries": [
+    {
+      "id": "211971c9-98ac-45c3-8e79-6cc6a94f0668",
+      "type": "concrete-out",
+      "date": "۱۴۰۵/۰۹/۲۱",
+      "gradeId": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "gradeName": "۳۶۰",
+      "volumeM3": 2.5,
+      "cementKg": 775,
+      "reference": "طول خط",
+      "createdAt": "2026-12-12T09:05:53.457Z",
+      "createdBy": "NaserDarvar"
+    },
+    {
+      "id": "4085e896-2ad7-41ce-8e61-52cff68c8561",
+      "type": "concrete-out",
+      "date": "۱۴۰۵/۰۹/۲۱",
+      "gradeId": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "gradeName": "۳۶۰",
+      "volumeM3": 25,
+      "cementKg": 7750,
+      "reference": "عباسی",
+      "createdAt": "2026-12-12T09:05:28.473Z",
+      "createdBy": "NaserDarvar"
+    },
+    {
+      "id": "76ec63bd-f472-43c1-82f5-ec1944a365c3",
+      "type": "concrete-out",
+      "date": "۱۴۰۵/۰۹/۲۱",
+      "gradeId": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "gradeName": "۳۶۰",
+      "volumeM3": 58,
+      "cementKg": 17980,
+      "reference": "",
+      "createdAt": "2026-12-12T06:38:12.893Z",
+      "createdBy": "NaserDarvar"
+    },
+    {
+      "id": "5452ca24-09cb-4f3d-855e-090d6a9fc49d",
+      "type": "concrete-out",
+      "date": "۱۴۰۵/۰۹/۲۰",
+      "gradeId": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "gradeName": "۳۶۰",
+      "volumeM3": 28,
+      "cementKg": 8680,
+      "reference": "طول خط",
+      "createdAt": "2026-12-11T06:49:20.761Z",
+      "createdBy": "NaserDarvar"
+    },
+    {
+      "id": "fa14e01c-54c5-43d3-ae8e-3442bc6adb17",
+      "type": "concrete-out",
+      "date": "۱۴۰۵/۰۹/۱۹",
+      "gradeId": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "gradeName": "۳۶۰",
+      "volumeM3": 52,
+      "cementKg": 16120,
+      "reference": "عباسی",
+      "createdAt": "2026-12-10T17:47:54.177Z",
+      "createdBy": "NaserDarvar"
+    },
+    {
+      "id": "20cf3a65-274c-437a-aca1-be2eafccbf0f",
+      "type": "concrete-out",
+      "date": "۱۴۰۵/۰۹/۱۹",
+      "gradeId": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "gradeName": "۳۶۰",
+      "volumeM3": 5,
+      "cementKg": 1550,
+      "reference": "شهاب",
+      "createdAt": "2026-12-10T17:46:56.899Z",
+      "createdBy": "NaserDarvar"
+    },
+    {
+      "id": "f0044b10-d35f-41cc-be15-dc89d10bd206",
+      "type": "concrete-out",
+      "date": "۱۴۰۵/۰۹/۱۹",
+      "gradeId": "f9ce6e04-4128-4967-876a-d914e953c518",
+      "gradeName": "۳۶۰",
+      "volumeM3": 109,
+      "cementKg": 33790,
+      "reference": "عباسی",
+      "createdAt": "2026-12-10T17:46:13.870Z",
+      "createdBy": "NaserDarvar"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "env-admin",
+    "username": "admin",
+    "role": "admin",
+    "active": true,
+    "createdAt": "2026-12-09T08:59:00.445Z",
+    "passwordHash": "c6ecfcddd7f305b3e16c41e60747b029$d9b8539df1be5a38d868146930176191808e7ea32a97380aebf5aab602667f5dde97bdd8370da13749457f953fef51afe6315becbd934a1c20a33c01e979f7b1"
+  },
+  {
+    "id": "env-viewer",
+    "username": "viewer",
+    "role": "viewer",
+    "active": true,
+    "createdAt": "2026-12-09T08:59:00.720Z",
+    "passwordHash": "e5c06d4bdb5f3ec8539553ff07f03660$fef4472d878b609fba19b8122f920ed18115a21ea1e7a8c9dd196359d83f655580807c03038fa86d692948f5805aeb5afb3b20699f91b07da2341d9067053abd"
+  },
+  {
+    "id": "35945e7c-de10-4fea-b917-0a37d935a619",
+    "username": "NaserDarvar",
+    "role": "batching",
+    "active": true,
+    "createdAt": "2026-12-09T08:59:00.055Z",
+    "passwordHash": "59326bbfd2da9870537e08048b1e682e$c6e50716410b93bfae2195b8030bb98af24c54e70ce5000b0628e2b196bc2c0602f30807ae7460644454998664c38c520e637744020768109a3be6765c4711c0"
+  }
+]
